@@ -54,14 +54,13 @@ Existing Issues stay read-only. Labels, Project status, comments, and state chan
 
 ## Implementation
 
-Follow the repository workflow (SDD → Red → Green → Refactor).
+Follow the repository workflow (SDD → Red → Green).
 
 1. Write or update the spec before implementation unless the change is UI-only
 2. Add a failing regression test and run it (Red)
 3. Implement the smallest fix (Green)
-4. Refactor only while tests remain green
-5. Run focused tests, relevant surrounding tests, full relevant project tests, build, lint / type-check, and `git diff --check`
-6. After the draft PR exists, run the risk-weighted adversarial independent review (`independent-final-review`) in a separate session. Fix blockers, re-verify, push, and get a diff-only re-review of the updated head from the same reviewer
+4. Run focused tests, relevant surrounding tests, full relevant project tests, build, lint / type-check, and `git diff --check`
+5. Run the risk-weighted adversarial independent review (`independent-final-review`) in a separate session, against the draft PR when one exists and otherwise against the base and head commit SHAs. Fix blockers, re-verify, and get a diff-only re-review of the updated head from the same reviewer
 
 Use library documentation tools (for example Context7 MCP) for framework APIs.
 Use live logs, API probes, tests, and GitHub state instead of guesses.
@@ -70,7 +69,7 @@ Use live logs, API probes, tests, and GitHub state instead of guesses.
 
 Stage only the intended files.
 Commit message subject and body must be Japanese (technical identifiers stay in their original form).
-Push the branch and create a draft PR.
+Push the branch and create a draft PR only when the user or the repository's rule file asks for it (`SKILL.md` §Push And PR Policy).
 
 Before creating a new PR, check whether the branch already has an open PR.
 
