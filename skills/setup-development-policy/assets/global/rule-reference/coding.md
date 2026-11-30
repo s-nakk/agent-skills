@@ -4,7 +4,7 @@
 
 ## Engineering standards
 
-- IMPORTANT: Do not write overly defensive code. Always prefer simplicity over pathological complexity.
+- 過度に防御的なコードを書かない。複雑さより単純さを優先する
 - TypeScript で新しい `any` を追加しない。外部入力や未検証値には `unknown` を使い、schema validation、type guard、narrowing を経てから利用する
 - class は、identity、state、lifecycle、framework contract が必要な場合に限る。純粋な変換や手続きは関数と明示的な型を優先する
 - 意味の説明できない数値や文字列を直書きしない。環境差、secret、運用調整値は型付き設定へ置き、domain invariant は名前付き定数としてコードの近くに置く
