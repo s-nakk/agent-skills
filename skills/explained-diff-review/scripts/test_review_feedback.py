@@ -225,12 +225,11 @@ class ReadingOrder(unittest.TestCase):
 class Entries(unittest.TestCase):
     def check(self, entries, groups=('first', 'second')):
         errors, warnings = [], []
-        tool.validate_entries(dict(entries=entries), dict(params=dict(repo='.')), set(groups), errors, warnings)
+        tool.validate_entries(dict(entries=entries), set(groups), errors, warnings)
         return errors, warnings
 
-    def entry(self, slug, groups, nodes=None, edges=None):
-        nodes = nodes if nodes is not None else [dict(id=slug + '-n', label='Handler', layer='application', status='modified', group=groups[0])]
-        return dict(slug=slug, title=slug, groups=groups, map=dict(nodes=nodes, edges=edges or []))
+    def entry(self, slug, groups):
+        return dict(slug=slug, title=slug, groups=groups)
 
     def test_entries_that_cover_every_group_pass(self):
         errors, warnings = self.check([self.entry('job', ['first']), self.entry('api', ['second'])])
@@ -245,10 +244,9 @@ class Entries(unittest.TestCase):
         _, warnings = self.check([self.entry('job', ['first'])])
         self.assertTrue(any('group second is in no entry' in w for w in warnings), warnings)
 
-    def test_entry_map_is_validated_like_the_map(self):
-        bad = [dict(id='n', label='Handler', layer='nowhere', group='first')]
-        errors, _ = self.check([self.entry('job', ['first', 'second'], nodes=bad)])
-        self.assertTrue(any('entry job map node n has unknown layer' in e for e in errors), errors)
+    def test_entry_with_a_leftover_map_fails(self):
+        errors, _ = self.check([dict(self.entry('job', ['first', 'second']), map=dict(nodes=[], edges=[]))])
+        self.assertTrue(any('entry job has a map' in e for e in errors), errors)
 
     def test_duplicate_entry_slug_fails(self):
         errors, _ = self.check([self.entry('job', ['first']), self.entry('job', ['second'])])
@@ -271,6 +269,22 @@ class GeneratedFiles(unittest.TestCase):
     def test_page_note_names_the_generated_count(self):
         self.assertEqual(tool.left_out_note(dict(docs=1, tests=2, generated=3), 'en'),
                          '1 documentation files, 2 test files and 3 generated files are not shown on this page')
+
+
+class ProjectLinks(unittest.TestCase):
+    def editors(self, default='vscode', offered='vscode,vscode-insiders,cursor,rider'):
+        editors, _ = tool.resolve_editors(default, offered, 'Proj')
+        return {e['id']: e for e in editors}
+
+    def test_vscode_family_opens_the_repository_folder(self):
+        eds = self.editors()
+        self.assertEqual(eds['vscode']['project_url'], 'vscode://file/{root}/')
+        self.assertEqual(eds['vscode-insiders']['project_url'], 'vscode-insiders://file/{root}/')
+        self.assertEqual(eds['cursor']['project_url'], 'cursor://file/{root}/')
+
+    def test_rider_and_custom_editors_have_no_project_link(self):
+        self.assertIsNone(self.editors()['rider'].get('project_url'))
+        self.assertIsNone(self.editors(default='myed://{path}:{line}', offered='vscode')['custom'].get('project_url'))
 
 
 if __name__=='__main__': unittest.main()

@@ -4,7 +4,8 @@
 Subcommands:
   snapshot  Capture the deterministic review manifest and the contextual diff of a git repository.
   build     Validate the authored review JSON, bind it to the snapshot, and emit the standalone
-            review page (two-pane diff review plus the data-flow tab when the review declares flows).
+            review page (two-pane diff review with each group's API contracts, plus the data-flow tab when
+            the review declares flows).
   verify    Validate a follow-up payload against the current repository state.
 
 Standard library only. Requires git on PATH.
@@ -39,12 +40,11 @@ FLOW_DIRECTIONS = ("read", "write")
 STAGE_KINDS = ("table", "entity", "dto", "response", "request", "command", "client_type", "view_model", "screen", "other")
 FIELD_STATUSES = ("modified", "added", "deleted", "unchanged")
 MAPPING_KINDS = ("copy", "rename", "convert", "compute")
-MAP_NODE_BUDGET = 16
-MAP_EDGE_BUDGET = 24
+HTTP_METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS")
+PARAM_LOCATIONS = ("path", "query", "header", "body", "form")
+# captured: taken from a real response or a test's recorded response; composed: written from the definition.
+SAMPLE_SOURCES = ("captured", "composed")
 EXCERPT_MAX_LINES = 120
-# Layer ranks are spaced by 10; a downward edge spanning more than this usually skips a pass-through layer.
-LAYER_SKIP_WARN = 20
-NON_CODE_RANK = 70
 DATA_PLACEHOLDER = "__REVIEW_DATA_JSON__"
 PAGE_TITLE_PLACEHOLDER = "__REVIEW_TITLE__"
 PAGE_LANG_PLACEHOLDER = "__REVIEW_LANG__"
@@ -490,19 +490,10 @@ def validate_texts(review: dict, errors: list[str]) -> None:
     for i, b in enumerate(review.get("blockers", []) or []):
         check_text(b.get("title"), f"blockers[{i}].title", errors, allow_list=False)
         check_text(b.get("detail"), f"blockers[{i}].detail", errors, allow_list=False)
-    maps = [("map", review.get("map") or {})]
     for en in review.get("entries", []) or []:
         if isinstance(en, dict):
             check_text(en.get("title"), f"entries[{en.get('slug')}].title", errors, allow_list=False)
             check_text(en.get("trigger"), f"entries[{en.get('slug')}].trigger", errors, allow_list=False)
-            maps.append((f"entries[{en.get('slug')}].map", en.get("map") or {}))
-    for where, m in maps:
-        for n in m.get("nodes", []) or []:
-            check_text(n.get("label"), f"{where}.nodes[{n.get('id')}].label", errors, allow_list=False)
-            check_text(n.get("note"), f"{where}.nodes[{n.get('id')}].note", errors, allow_list=False)
-        for i, e in enumerate(m.get("edges", []) or []):
-            check_text(e.get("kind"), f"{where}.edges[{i}].kind", errors, allow_list=False)
-            check_text(e.get("label"), f"{where}.edges[{i}].label", errors, allow_list=False)
     for g in review.get("groups", []) or []:
         slug = g.get("slug")
         for key in ("title", "trigger", "outcome", "why", "contract", "before", "after", "scope", "risk", "impact"):
@@ -549,6 +540,31 @@ def validate_texts(review: dict, errors: list[str]) -> None:
             walk(st.get("fields"), "")
         for i, m in enumerate(fl.get("mappings", []) or []):
             check_text(m.get("note"), f"{where}.mappings[{i}].note", errors, allow_list=False)
+    for api in review.get("apis", []) or []:
+        if not isinstance(api, dict):
+            continue
+        where = f"apis[{api.get('slug')}]"
+        check_text(api.get("title"), f"{where}.title", errors, allow_list=False)
+        check_text(api.get("summary"), f"{where}.summary", errors)
+        responses = api.get("responses")
+        parts = [("request", api.get("request"))] + [(f"responses[{i}]", r) for i, r in enumerate(responses if isinstance(responses, list) else [])]
+        for name, part in parts:
+            if not isinstance(part, dict):
+                continue
+            pw = f"{where}.{name}"
+            check_text(part.get("description"), f"{pw}.description", errors, allow_list=False)
+            check_text(part.get("note"), f"{pw}.note", errors)
+
+            def walk_api(fields, prefix):
+                for f in fields if isinstance(fields, list) else []:
+                    if not isinstance(f, dict):
+                        continue
+                    fw = f"{pw}.fields[{prefix}{f.get('name')}]"
+                    check_text(f.get("type"), f"{fw}.type", errors, allow_list=False)
+                    check_text(f.get("note"), f"{fw}.note", errors, allow_list=False)
+                    walk_api(f.get("fields"), f"{prefix}{f.get('name')}.")
+
+            walk_api(part.get("fields"), "")
 
 
 def validate_data_flows(review: dict, snapshot: dict, group_slugs: set[str], errors: list[str], warnings: list[str]) -> None:
@@ -671,68 +687,10 @@ def validate_data_flows(review: dict, snapshot: dict, group_slugs: set[str], err
                 errors.append(f"{mw} must join a field to a field of the next stage ({m['from']} -> {m['to']})")
 
 
-def validate_map(m: dict, label: str, snapshot: dict, seen: set[str], errors: list[str], warnings: list[str]) -> None:
-    nodes = m.get("nodes", []) or []
-    edges = m.get("edges", []) or []
-    node_ids: set[str] = set()
-    for n in nodes:
-        nid = n.get("id")
-        if not nid or nid in node_ids:
-            errors.append(f"{label} node id missing or duplicate: {nid!r}")
-        node_ids.add(nid)
-        if not n.get("label"):
-            errors.append(f"{label} node {nid} needs a label")
-        if n.get("layer") not in LAYER_INDEX:
-            errors.append(f"{label} node {nid} has unknown layer: {n.get('layer')}")
-        if n.get("status", "unchanged") not in NODE_STATUSES:
-            errors.append(f"{label} node {nid} has invalid status: {n.get('status')}")
-        if n.get("group") and n["group"] not in seen:
-            errors.append(f"{label} node {nid} refers to unknown group: {n.get('group')}")
-        note = n.get("note")
-        if isinstance(note, str) and len(note) > 40:
-            warnings.append(f"{label} node {nid} note is long; keep notes to a few words")
-    for e in edges:
-        if e.get("from") not in node_ids or e.get("to") not in node_ids:
-            errors.append(f"{label} edge refers to unknown node: {e.get('from')} -> {e.get('to')}")
-    repo_root = Path(snapshot["params"]["repo"])
-    rank_of: dict[str, int] = {}
-    for n in nodes:
-        if n.get("layer") in LAYER_INDEX:
-            rank_of[n.get("id")] = LAYER_INDEX[n["layer"]][0]
-        ex = n.get("excerpt")
-        if ex is None:
-            continue
-        if not isinstance(ex, dict) or not isinstance(ex.get("path"), str) or not isinstance(ex.get("start"), int) or not isinstance(ex.get("end"), int) or ex["start"] < 1 or ex["end"] < ex["start"]:
-            errors.append(f"{label} node {n.get('id')} excerpt must be {{path, start, end}} with 1 <= start <= end")
-            continue
-        if not (repo_root / ex["path"]).is_file():
-            errors.append(f"{label} node {n.get('id')} excerpt file not found in the working tree: {ex['path']}")
-        elif ex["end"] - ex["start"] + 1 > EXCERPT_MAX_LINES:
-            warnings.append(f"{label} node {n.get('id')} excerpt spans {ex['end'] - ex['start'] + 1} lines; keep excerpts within {EXCERPT_MAX_LINES}")
-    touched = {e.get("from") for e in edges} | {e.get("to") for e in edges}
-    for n in nodes:
-        if n.get("status", "unchanged") != "unchanged" and n.get("id") not in touched:
-            warnings.append(f"{label} node {n.get('id')} is changed but has no edge; connect it to its caller or callee so the path stays continuous")
-    for e in edges:
-        a, b = rank_of.get(e.get("from")), rank_of.get(e.get("to"))
-        if a is None or b is None or a >= NON_CODE_RANK or b >= NON_CODE_RANK:
-            continue
-        if b - a > LAYER_SKIP_WARN:
-            warnings.append(f"{label} edge {e.get('from')} -> {e.get('to')} skips intermediate layers; add the pass-through nodes with an excerpt, or confirm the direct call")
-    if len(nodes) > MAP_NODE_BUDGET:
-        warnings.append(f"{label} has {len(nodes)} nodes; keep the main path within {MAP_NODE_BUDGET} and summarize the rest")
-    if len(edges) > MAP_EDGE_BUDGET:
-        warnings.append(f"{label} has {len(edges)} edges; keep within {MAP_EDGE_BUDGET}")
-    if nodes and not any(n.get("group") for n in nodes):
-        warnings.append(f"no {label} node links to a group; changed nodes should carry the slug of the group that explains them")
-
-
-def validate_entries(review: dict, snapshot: dict, seen: set[str], errors: list[str], warnings: list[str]) -> None:
-    """Entries split the diff tab by entry point (a job, an API): each has its own impact map and lists the groups it runs through."""
+def validate_entries(review: dict, seen: set[str], errors: list[str], warnings: list[str]) -> None:
+    """Entries split the diff tab by entry point (a job, an API): each lists the groups it runs through."""
     entries = review.get("entries")
     if entries is None:
-        if not review.get("map"):
-            warnings.append("no impact map: add map, or entries with one map per entry point")
         return
     if not isinstance(entries, list) or not entries:
         errors.append("entries must be a non-empty list when present")
@@ -749,6 +707,8 @@ def validate_entries(review: dict, snapshot: dict, seen: set[str], errors: list[
         slugs.add(slug)
         if not en.get("title"):
             errors.append(f"entry {slug} needs a title")
+        if "map" in en:
+            errors.append(f"entry {slug} has a map; the page no longer draws an impact map, so delete it")
         gs = en.get("groups")
         if not isinstance(gs, list) or not gs:
             errors.append(f"entry {slug} must list its groups")
@@ -757,16 +717,116 @@ def validate_entries(review: dict, snapshot: dict, seen: set[str], errors: list[
             if g not in seen:
                 errors.append(f"entry {slug} refers to unknown group: {g}")
             covered.add(g)
-        m = en.get("map") or {}
-        if not (m.get("nodes") or []):
-            errors.append(f"entry {slug} needs a map with nodes")
-            continue
-        validate_map(m, f"entry {slug} map", snapshot, seen, errors, warnings)
-        for n in m.get("nodes", []) or []:
-            if n.get("group") and n["group"] in seen and n["group"] not in gs:
-                warnings.append(f"entry {slug} map node {n.get('id')} links to group {n['group']}, which the entry does not list")
     for g in sorted(seen - covered):
         warnings.append(f"group {g} is in no entry; a reader who picks an entry never sees it")
+
+
+def check_definition(ex, where: str, repo_root: Path, errors: list[str], warnings: list[str]) -> None:
+    """A definition is {path, start, end}: the lines of the working tree that declare the type."""
+    lines = [ex.get(k) for k in ("start", "end")] if isinstance(ex, dict) else []
+    if not isinstance(ex, dict) or not isinstance(ex.get("path"), str) or not ex["path"] or any(isinstance(v, bool) or not isinstance(v, int) for v in lines) or lines[0] < 1 or lines[1] < lines[0]:
+        errors.append(f"{where} must be {{path, start, end}} with 1 <= start <= end")
+    elif not (repo_root / ex["path"]).resolve().is_relative_to(repo_root.resolve()):
+        errors.append(f"{where}.path must be inside the repository: {ex['path']}")
+    elif not (repo_root / ex["path"]).is_file():
+        errors.append(f"{where}.path not found in the working tree: {ex['path']}")
+    elif ex["end"] - ex["start"] + 1 > EXCERPT_MAX_LINES:
+        warnings.append(f"{where} spans {ex['end'] - ex['start'] + 1} lines; keep definitions within {EXCERPT_MAX_LINES}")
+
+
+def validate_api_fields(fields, where: str, top_level: bool, errors: list[str]) -> None:
+    if not isinstance(fields, list):
+        errors.append(f"{where} must be a list")
+        return
+    names: set[str] = set()
+    for f in fields:
+        name = f.get("name") if isinstance(f, dict) else None
+        if not isinstance(name, str) or not name:
+            errors.append(f"{where} has a field without a name")
+            continue
+        fw = f"{where}[{name}]"
+        if name in names:
+            errors.append(f"{where} has duplicate field: {name}")
+        names.add(name)
+        if not isinstance(f.get("type"), str) or not f["type"]:
+            errors.append(f"{fw} needs a type")
+        if "required" in f and not isinstance(f["required"], bool):
+            errors.append(f"{fw}.required must be true or false")
+        if f.get("status", "unchanged") not in FIELD_STATUSES:
+            errors.append(f"{fw} has invalid status: {f.get('status')}")
+        if "in" in f and (not top_level or f["in"] not in PARAM_LOCATIONS):
+            errors.append(f"{fw}.in must be one of {', '.join(PARAM_LOCATIONS)} and only on a top-level request field")
+        if f.get("fields") is not None:
+            validate_api_fields(f["fields"], f"{fw}.fields", False, errors)
+
+
+def validate_api_part(part, where: str, is_request: bool, repo_root: Path, errors: list[str], warnings: list[str]) -> None:
+    if not isinstance(part, dict):
+        errors.append(f"{where} must be an object")
+        return
+    if is_request and "description" in part:
+        errors.append(f"{where} has no description; put the text in note")
+    if part.get("fields") is not None:
+        validate_api_fields(part["fields"], f"{where}.fields", is_request, errors)
+    defs = part.get("definitions")
+    if defs is not None:
+        if not isinstance(defs, list):
+            errors.append(f"{where}.definitions must be a list of {{path, start, end}}")
+        else:
+            for k, ex in enumerate(defs):
+                check_definition(ex, f"{where}.definitions[{k}]", repo_root, errors, warnings)
+    if "sample" in part:
+        if part.get("sample_source") not in SAMPLE_SOURCES:
+            errors.append(f"{where}.sample_source must be one of {', '.join(SAMPLE_SOURCES)} when a sample is given")
+    elif "sample_source" in part:
+        errors.append(f"{where}.sample_source is given without a sample")
+
+
+def validate_apis(review: dict, snapshot: dict, seen: set[str], errors: list[str], warnings: list[str]) -> None:
+    """Each API the change adds or changes, shown under its group: the request and response contracts and a JSON sample.
+
+    Like data flows, APIs explain and are not approved, so the snapshot id does not cover them.
+    """
+    apis = review.get("apis")
+    if apis is None:
+        return
+    if not isinstance(apis, list):
+        errors.append("apis must be a list")
+        return
+    repo_root = Path(snapshot["params"]["repo"])
+    slugs: set[str] = set()
+    for i, api in enumerate(apis):
+        if not isinstance(api, dict):
+            errors.append(f"apis[{i}] must be an object")
+            continue
+        slug = api.get("slug")
+        if not isinstance(slug, str) or not SLUG_RE.match(slug) or slug in slugs:
+            errors.append(f"apis[{i}] slug invalid or duplicate: {slug!r}")
+            continue
+        slugs.add(slug)
+        where = f"apis[{slug}]"
+        if not isinstance(api.get("group"), str) or api["group"] not in seen:
+            errors.append(f"{where}.group must name a group: {api.get('group')!r}")
+        if api.get("method") not in HTTP_METHODS:
+            errors.append(f"{where}.method must be one of {', '.join(HTTP_METHODS)}: {api.get('method')!r}")
+        if not isinstance(api.get("path"), str) or not api["path"].startswith("/"):
+            errors.append(f"{where}.path must be the route, starting with /")
+        if api.get("status", "unchanged") not in FIELD_STATUSES:
+            errors.append(f"{where} has invalid status: {api.get('status')}")
+        if api.get("request") is not None:
+            validate_api_part(api["request"], f"{where}.request", True, repo_root, errors, warnings)
+        responses = api.get("responses")
+        if not isinstance(responses, list) or not responses:
+            errors.append(f"{where} needs a non-empty responses list")
+            continue
+        for k, r in enumerate(responses):
+            rw = f"{where}.responses[{k}]"
+            code = r.get("status") if isinstance(r, dict) else None
+            if isinstance(code, bool) or not isinstance(code, int) or not 100 <= code <= 599:
+                errors.append(f"{rw}.status must be an HTTP status code")
+            validate_api_part(r, rw, False, repo_root, errors, warnings)
+            if isinstance(r, dict) and isinstance(code, int) and 200 <= code < 300 and r.get("fields") and "sample" not in r:
+                warnings.append(f"{rw} ({code}) has a body but no sample; add a JSON sample so the reader sees the payload")
 
 
 def validate_review(review: dict, snapshot: dict, errors: list[str], warnings: list[str]) -> None:
@@ -871,14 +931,15 @@ def validate_review(review: dict, snapshot: dict, errors: list[str], warnings: l
                 col = 1 if side == "old" else 2
                 if not any(r[col] == line for r in hunk_rows[hid]):
                     errors.append(f"group {slug} hunk_notes[{hid}][{k}]: {side} line {line} is not shown in that hunk")
-    if review.get("map"):
-        validate_map(review.get("map") or {}, "map", snapshot, seen, errors, warnings)
-    validate_entries(review, snapshot, seen, errors, warnings)
+    if "map" in review:
+        errors.append("map: the page no longer draws an impact map; delete it")
+    validate_entries(review, seen, errors, warnings)
     validate_data_flows(review, snapshot, seen, errors, warnings)
+    validate_apis(review, snapshot, seen, errors, warnings)
 
 
 def load_excerpt(repo_root: Path, ex: dict) -> dict:
-    """Read an unchanged code excerpt from the working tree so pass-through nodes can show their code."""
+    """Read a code excerpt (a flow stage's or an API type's definition) from the working tree."""
     text = (repo_root / ex["path"]).read_bytes().decode("utf-8", "replace")
     lines = text.split("\n")
     if lines and lines[-1] == "":
@@ -905,20 +966,38 @@ def normalize_hunk_notes(value) -> list[dict]:
     return [{"side": None, "line": None, "paragraphs": [str(it) for it in items]}]
 
 
-def compose_map(review: dict, snapshot: dict) -> dict:
+def compose_api_part(part: dict, repo_root: Path) -> dict:
+    """The sample is pretty-printed here, in authored key order, because the page data is serialized with sorted keys."""
+    out = {"description": part.get("description"), "note": part.get("note"), "fields": part.get("fields") or []}
+    if "status" in part:
+        out["status"] = part["status"]
+    out["definitions"] = [load_excerpt(repo_root, ex) for ex in part.get("definitions") or []]
+    if "sample" in part:
+        out["sample"] = json.dumps(part["sample"], ensure_ascii=False, indent=2)
+        out["sample_source"] = part["sample_source"]
+    return out
+
+
+def compose_apis(review: dict, snapshot: dict) -> dict[str, list[dict]]:
+    """APIs keyed by the group they render under, in authored order."""
     repo_root = Path(snapshot["params"]["repo"])
-    map_in = review.get("map") or {}
-    nodes_out = []
-    for n in map_in.get("nodes", []) or []:
-        node = dict(n)
-        if n.get("excerpt"):
-            node["excerpt"] = load_excerpt(repo_root, n["excerpt"])
-        nodes_out.append(node)
-    return {"nodes": nodes_out, "edges": map_in.get("edges", []) or []}
+    by_group: dict[str, list[dict]] = {}
+    for api in review.get("apis", []) or []:
+        by_group.setdefault(api["group"], []).append({
+            "slug": api["slug"],
+            "method": api["method"],
+            "path": api["path"],
+            "title": api.get("title"),
+            "summary": api.get("summary"),
+            "status": api.get("status", "unchanged"),
+            "request": compose_api_part(api["request"], repo_root) if api.get("request") is not None else None,
+            "responses": [compose_api_part(r, repo_root) for r in api["responses"]],
+        })
+    return by_group
 
 
 def compose_flows(review: dict, snapshot: dict) -> list[dict]:
-    """Stages keep their authored order; an excerpt is read from the working tree like a map node's."""
+    """Stages keep their authored order; an excerpt is read from the working tree."""
     repo_root = Path(snapshot["params"]["repo"])
     out = []
     for fl in review.get("data_flows", []) or []:
@@ -962,6 +1041,7 @@ def compose_page_data(review: dict, snapshot: dict, snapshot_id: str, approved: 
     for g in review["groups"]:
         if g["slug"] in approved:
             approved_set.update(hunk_lookup[hid][0]["path"] for hid in (g.get("hunks", []) or []))
+    apis_by_group = compose_apis(review, snapshot)
     groups_out = []
     for authored_index, g in enumerate(review["groups"]):
         reading_index = {p: i for i, p in enumerate(g.get("reading_order") or [])}
@@ -1003,6 +1083,7 @@ def compose_page_data(review: dict, snapshot: dict, snapshot_id: str, approved: 
             "scope": g.get("scope"),
             "risk": g.get("risk"),
             "impact": g.get("impact"),
+            "apis": apis_by_group.get(g["slug"], []),
             "layer": next(k for k, r, _, _ in LAYERS if r == min_rank) if min_rank < 10**9 else None,
             "files": files_out,
             "hunks": hunks_out,
@@ -1017,8 +1098,7 @@ def compose_page_data(review: dict, snapshot: dict, snapshot_id: str, approved: 
     groups_out.sort(key=lambda e: e["_rank"])
     for e in groups_out:
         e.pop("_rank")
-    present_layers = {info["layer"] for info in file_info.values()} | {n["layer"] for n in (review.get("map") or {}).get("nodes", []) or []}
-    present_layers |= {n["layer"] for en in review.get("entries", []) or [] for n in (en.get("map") or {}).get("nodes", []) or []}
+    present_layers = {info["layer"] for info in file_info.values()}
     present_layers |= {st["layer"] for fl in review.get("data_flows", []) or [] for st in fl.get("stages", []) or []}
     layers_out = [{"key": key, "rank": rank, "ja": ja, "en": en} for key, rank, ja, en in LAYERS if key in present_layers]
     return {
@@ -1041,9 +1121,7 @@ def compose_page_data(review: dict, snapshot: dict, snapshot_id: str, approved: 
         "checks": review.get("checks", []) or [],
         "blockers": review.get("blockers", []) or [],
         "layers": layers_out,
-        "map": compose_map(review, snapshot),
-        "entries": [{"slug": en["slug"], "title": en["title"], "trigger": en.get("trigger"), "groups": list(en.get("groups") or []),
-                     "map": compose_map({"map": en.get("map") or {}}, snapshot)} for en in review.get("entries", []) or []],
+        "entries": [{"slug": en["slug"], "title": en["title"], "trigger": en.get("trigger"), "groups": list(en.get("groups") or [])} for en in review.get("entries", []) or []],
         "data_flows": compose_flows(review, snapshot),
         "expected_groups": all_slugs,
         "expected_files": sorted(snap_files, key=file_rank),
@@ -1065,6 +1143,15 @@ EDITOR_URL_TEMPLATES = {
     "rider": "jetbrains://rider/navigate/reference?project={project}&path={relpath_url}:{line0}:0",
     "none": None,
 }
+# A file link opens in the window whose folder holds the file, else in the last active window as a loose file with no
+# project loaded (VS Code windowsFinder.ts findWindowOnFile), so the language server cannot follow references. Opening
+# the repository folder first ({root}: absolute, forward slashes) makes the file links land in a window with the project.
+# Rider has no documented Toolbox URL that opens a folder, so it gets no project link.
+EDITOR_PROJECT_URL_TEMPLATES = {
+    "vscode": "vscode://file/{root}/",
+    "vscode-insiders": "vscode-insiders://file/{root}/",
+    "cursor": "cursor://file/{root}/",
+}
 EDITOR_LABELS = {"vscode": "VS Code", "vscode-insiders": "VS Code Insiders", "cursor": "Cursor", "rider": "Rider", "custom": "Custom"}
 EDITOR_PLACEHOLDERS = ("{path}", "{relpath}", "{relpath_url}")
 # A claude.ai Artifact page may be at most 16 MB rendered; editor links are local custom schemes that do nothing there.
@@ -1081,7 +1168,10 @@ def default_jetbrains_project(repo_root: str) -> str:
 def resolve_editors(default: str, offered: str, jetbrains_project: str) -> tuple[list[dict], str | None]:
     """The editors the page lets the reader choose from, and the one selected until the reader picks another."""
     def entry(key: str, template: str) -> dict:
-        return {"id": key, "label": EDITOR_LABELS[key], "url": template.replace("{project}", urllib.parse.quote(jetbrains_project, safe=""))}
+        editor = {"id": key, "label": EDITOR_LABELS[key], "url": template.replace("{project}", urllib.parse.quote(jetbrains_project, safe=""))}
+        if key in EDITOR_PROJECT_URL_TEMPLATES:
+            editor["project_url"] = EDITOR_PROJECT_URL_TEMPLATES[key]
+        return editor
 
     if default == "none":
         return [], None
@@ -1241,7 +1331,7 @@ def cmd_build(args: argparse.Namespace) -> int:
         fail(f"the page is {size} bytes, over the {ARTIFACT_MAX_BYTES}-byte Artifact limit; build it with --target local and open it in the browser")
     out_path = Path(args.out)
     out_path.write_text(html, encoding="utf-8", newline="\n")
-    print(json.dumps({"out": args.out, "absolute": str(out_path.resolve()), "target": args.target, "snapshot_id": snapshot_id, "short_id": snapshot_id[:12], "group_order": [g["slug"] for g in data["groups"]], "data_flows": [fl["slug"] for fl in data["data_flows"]], "diagrams": [d["slug"] for d in data["diagrams"]], "bytes": size, "warnings": warnings}, ensure_ascii=False, indent=1))
+    print(json.dumps({"out": args.out, "absolute": str(out_path.resolve()), "target": args.target, "snapshot_id": snapshot_id, "short_id": snapshot_id[:12], "group_order": [g["slug"] for g in data["groups"]], "data_flows": [fl["slug"] for fl in data["data_flows"]], "apis": [a["slug"] for g in data["groups"] for a in g["apis"]], "diagrams": [d["slug"] for d in data["diagrams"]], "bytes": size, "warnings": warnings}, ensure_ascii=False, indent=1))
     return 0
 
 
