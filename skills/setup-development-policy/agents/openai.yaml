@@ -1,4 +1,0 @@
-interface:
-  display_name: "開発方針の対話式セットアップ"
-  short_description: "GLOBAL と Project の規約を分けて展開し、未確定の運用を対話で決める"
-  default_prompt: "$setup-development-policy で、GLOBAL とこのプロジェクトへ配布原本を展開し、未確定の運用だけ対話で決めてください。"

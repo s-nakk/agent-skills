@@ -33,6 +33,12 @@ description: 実装、refactor、文書・設定・infra 変更の最終差分�
 - reviewer subagent は Edit、Write、Git の書き込み操作を使わず、read-only tool と `gh` の read 系コマンドだけでレビューする
 - 再開できない場合は別 subagent で代替せず、レビュー未完了として親セッションへ返す
 
+### Antigravity
+
+- 初回は親セッションが `invoke_subagent` で reviewer subagent を起動し、返された `conversationId` を保持する。ローカルの commit 差分やファイルだけで完結する場合は `TypeName: "research"`（read-only・ネットワークなし）、PR モードで `gh` などのネットワーク読み取りが必要な場合は `TypeName: "self"` を指定して書き込み系ツールの不使用を明示する。親の会話、memory、self-review、実装ログ、期待する結論は渡さない
+- 2 回目以降は `send_message`（`Recipient` に初回の `conversationId`）で同じ reviewer subagent を再開し、前回レビュー済み head SHA を加えて差分再レビューを依頼する。新しい subagent へ切り替えない
+- 再開できない場合は別 subagent で代替せず、レビュー未完了として親セッションへ返す
+
 ## 入力モード
 
 次のいずれか1つを必須入力とする。

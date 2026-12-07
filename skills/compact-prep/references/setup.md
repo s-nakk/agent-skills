@@ -1,6 +1,7 @@
-# セットアップ（Claude Code）
+# セットアップ（Claude Code の自動注入 hook）
 
-この Skill と hook は Claude Code 専用。Codex には対応する hook イベントとセッション ID の展開がないため動かない。
+`compact-prep` の状態保存・手動引き継ぎ（handoff）自体は Claude Code、Codex、Antigravity のどれでも使える。
+この文書の `assets/compact-state-hook.py` は、Claude Code で `/compact` 直後に状態ファイルの読み込み指示を自動注入するための専用 hook である（Codex や Antigravity には `compact` matcher とセッション ID 変数展開がないため、再開時に保存先パスを 1 行渡して読ませる）。
 
 `compact-prep` は状態ファイルを書くだけで、圧縮後の読み込み指示は hook が担う。
 `assets/compact-state-hook.py` を任意の場所（例: `~/.claude/hooks/compact-state-hook.py`）へ置き、Claude Code の `~/.claude/settings.json` に次を追加する。

@@ -45,7 +45,7 @@ description: >-
 計画を記録します（記録用の hook を入れた端末だけ。入れていなければ記録は飛ばし、表だけチャットに出します）。
 
 ```bash
-py ~/.claude/hooks/shared/finish-gate.py plan <<'EOF'
+python ~/.claude/hooks/shared/finish-gate.py plan <<'EOF'
 {"context": "<作業項目の番号と題名、PR の番号。1 行>",
  "steps": [
    {"id": "verify", "skill": "<検証の skill>", "why": "<…>"},
@@ -55,7 +55,7 @@ py ~/.claude/hooks/shared/finish-gate.py plan <<'EOF'
 EOF
 ```
 
-Mac では `python3`。id は `a-z`、`0-9`、`-` の 1〜40 文字で、20 段まで。最低限の段の id は `verify`、`review`、`lens` に固定です。実行すると、段ごとの状況の表が出ます。
+起動コマンドは環境に合わせて選びます（Windows は `python` または `py`、Mac は `python3`。PowerShell では `~/.claude/...` の代わりに `$HOME/.claude/...` を使う）。id は `a-z`、`0-9`、`-` の 1〜40 文字で、20 段まで。最低限の段の id は `verify`、`review`、`lens` に固定です。実行すると、段ごとの状況の表が出ます。
 
 ### 3. 計画を見せて、そのまま進める
 
@@ -65,21 +65,22 @@ Mac では `python3`。id は `a-z`、`0-9`、`-` の 1〜40 文字で、20 段�
 
 finish-change skill の手順（検証 → 独立レビュー → 指摘の裏取りと仕分け → 修正 → 報告）で、計画の段を回します。計画にある他の skill は、finish-change の手順の中で、その skill が要る時点（テストケースの計画は実装の前、網羅性の確認は検証の後、など）に回します。
 
-**段が終わるたびに、その場で記録します。** 最後にまとめて記録しません（まとめると、レビューは済んだのに記録が抜けることが起きます）。記録は commit した状態で行います。
+**段が終わるたびに、その場で記録します**（`finish-gate.py` の記録規則はここを正本とします）。最後にまとめて記録しません（まとめると、レビューは済んだのに記録が抜けることが起きます）。未 commit の変更があると書けないため、先に commit した状態で記録します。
 
 ```bash
-py ~/.claude/hooks/shared/finish-gate.py stamp --step review
+python ~/.claude/hooks/shared/finish-gate.py stamp --step review
 ```
 
 - 段を外す時は、理由を付けて免除します: `stamp --step matrix --waive "<理由>"`。免除は `status` に「[免除] <理由>」と出て、パネルでは赤く出ます。最低限の段を免除するのは、その段がこの変更では本当に成り立たない時だけです（例: 検証の環境が無い）
-- 検証と独立レビューは、記録の後に commit を足したら、足した分を確かめ直してから記録し直します。それ以外の段（lens、計画の段）は、その後の commit を足しても済んだままです。大きく直した時に回し直すかは、finish-change の決まりに従います
+- 検証と独立レビューは、記録の後に commit を足したら、足した分を確かめ直してから記録し直します（足した commit が軽微な修正だけで `finish-change` の決まりにより再レビューを回さない場合は、触った範囲の検証をやり直した上で両方を記録し直して構いません）。それ以外の段（lens、計画の段）は、その後の commit を足しても済んだままです。大きく直して回し直した時は、もう一度記録します
+- docs だけの変更（`.md`・`.mdx`・`.rst`・`.adoc`、`docs` フォルダの下の文書と画像、プロジェクト設定の `docs_globs`）は、スクリプトが git の差分から判定し、最低限の段を求めません。コードファイル内の文言変更は判定対象外なので、回すか理由を付けて免除します
 
 ### 5. 報告する
 
 finish-change の報告の形で書き、末尾に状況の表を貼ります。
 
 ```bash
-py ~/.claude/hooks/shared/finish-gate.py status
+python ~/.claude/hooks/shared/finish-gate.py status
 ```
 
 報告の「レビューの結果」の前に、計画の節（段・skill・なぜ要るか、選ばなかったもの）を置きます。

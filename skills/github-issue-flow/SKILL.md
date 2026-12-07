@@ -23,9 +23,9 @@ Hard rules. The existing-Issue immutability gate overrides every later workflow 
 - Put findings, scope refinements, progress, validation, and completion details in the PR body and completion report
 - When the user explicitly requests restoration, recover the evidence-backed prior value, change only the requested field, then verify Issue state and Project status separately
 - Work in a dedicated clean worktree for tracked or intended project files. Never edit the main checkout directly
-- Follow the repo workflow: SDD → Red → Green → verification → scoped commit → push → draft PR → independent review (`independent-final-review`)
+- Follow the repo workflow: SDD → Red → Green → verification → scoped commit → finishing review (`review` / `finish-change` in the parent session, running `independent-final-review` in a separate read-only reviewer session against the committed SHA or open draft PR; commit fixes before diff-only re-review)
 - Write commit messages in Japanese, keeping technical identifiers unchanged
-- Write PR bodies, Issue-facing text, and completion reports for non-engineers by default. If a Japanese writing skill such as `human-writing-ja` is available, use it
+- Write PR bodies, Issue-facing text, and completion reports for non-engineers by default
 - Avoid technical identifiers in public-facing prose unless a command, file path, API name, error name, or GitHub keyword must be exact
 
 If a rule conflicts with a user request, stop and explain the conflict before acting.
@@ -39,7 +39,7 @@ Keep existing Issue operations read-only. PR body updates are the preferred way 
 
 ## Push And PR Policy
 
-Default: after SDD → implementation → verification → independent review → fixes are all green, commit on a feature branch in a dedicated worktree and stop. Run `git push -u origin <branch>` → `gh pr create --draft` only when the user or the repository's rule file asks for it.
+Default: after SDD → implementation → verification → scoped commit → independent review (and any fix commits + diff-only re-reviews) are all green on a feature branch in a dedicated worktree, stop and report. Run `git push -u origin <branch>` → `gh pr create --draft` only when the user or the repository's rule file asks for it.
 
 Pushing to protected branches (`main` / `master` / `release/*`), adding `--force` / `--no-verify`, and pushing to a ready (non-draft) PR always require an explicit instruction.
 

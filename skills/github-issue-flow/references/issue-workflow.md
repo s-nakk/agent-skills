@@ -60,7 +60,8 @@ Follow the repository workflow (SDD → Red → Green).
 2. Add a failing regression test and run it (Red)
 3. Implement the smallest fix (Green)
 4. Run focused tests, relevant surrounding tests, full relevant project tests, build, lint / type-check, and `git diff --check`
-5. Run the risk-weighted adversarial independent review (`independent-final-review`) in a separate session, against the draft PR when one exists and otherwise against the base and head commit SHAs. Fix blockers, re-verify, and get a diff-only re-review of the updated head from the same reviewer
+5. Create a scoped commit of the verified change on the feature branch (required before stamping `finish-gate.py` or running commit-snapshot review)
+6. In the parent session, run the finishing flow (`review` → `finish-change` when available), delegating only the read-only adversarial review (`independent-final-review`) to a separate reviewer session against the open draft PR when one exists and otherwise against the base and committed head SHAs. When fixes are needed, apply them in the parent session, re-verify, create a new commit, and resume the same reviewer session for a diff-only re-review of the updated head
 
 Use library documentation tools (for example Context7 MCP) for framework APIs.
 Use live logs, API probes, tests, and GitHub state instead of guesses.
