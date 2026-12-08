@@ -7,7 +7,7 @@
 | 段の id | skill | 備考 |
 |---|---|---|
 | `verify` | プロジェクトの設定の `verify`。無ければ `/verify`、それも無ければ lint・build・test と実物の起動 | 振る舞いが変わる変更は実物を動かす |
-| `review` | `independent-final-review` | 新しいコンテキストの reviewer 1 本。再レビューは同じ reviewer に差分だけ |
+| `review` | `independent-final-review` | 新しいコンテキストの reviewer。簡単な変更は Gemini Neon High 1 本、複雑な変更は Fable 5.2 と Gemini Carbon High の 2 本（線引きは `finish-change` §2）。再レビューは同じ reviewer に差分だけ |
 | `lens` | プロジェクトの設定の `lens` | draft PR ができてから。PR へコメントを投稿する |
 
 ## 足せるもの
@@ -21,7 +21,6 @@
 | `why` | 既存の設計や決まりを変える・消す前に、その理由の記録 | 既存の分岐・設定・制約を消した、作業項目の決定と違う実装を見つけた | 小 |
 | `/code-review`（無い環境では `independent-final-review` の PR モード） | 差分の正しさ（行ごと、消した振る舞い、呼び出し元） | 独立レビューとは別の目で差分の行を洗いたい時。他人の PR では基本 | 中 |
 | `independent-final-review`（セキュリティ重点） | 認証・認可・tenant 境界・秘密情報・入力の検証 | 認証・認可・外部からの入力・秘密情報の扱いを変えた時（`review` 段の `why` にその観点を明記して重点確認する。独立した `security-review` skill が端末にある場合はそれを足してもよい） | 中 |
-| `independent-final-review`（Codex を足す） | 正しさを別のモデルで | migration、認証・認可、外部システムとの契約、課金、CI や deploy の設定に触れた時と、ユーザーが指示した時だけ | 大 |
 | `explained-diff-review` | ユーザーが変更を読むための画面 | ユーザーが差分を自分で読むと言った時、報告の後 | 中 |
 
 ## 選ばないもの

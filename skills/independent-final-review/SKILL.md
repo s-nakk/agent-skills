@@ -13,7 +13,36 @@ description: 実装、refactor、文書・設定・infra 変更の最終差分�
 
 呼び出し元（実装を進めた親セッション）は、利用中の agent ツールに応じて次のいずれかで reviewer を分離する。reviewer 本体の手順と判定基準はツールに依存しない。
 
-### Codex
+親が Claude Code の時は、reviewer のモデルと本数を `finish-change` skill §2 の決まり（簡単な変更は Gemini Neon High 1 本、複雑な変更は Fable 5.2 と Gemini Carbon High の 2 本）で決め、下の「Claude Code（Fable 5.2）」と「Gemini（Antigravity CLI）」の手順で起動する。2 本の時は、互いの結果を渡さずに並べて回し、指摘は親が `finish-change` §3 でまとめる。親が Codex か Antigravity の時は、その節の reviewer 1 本で行う。
+
+### Claude Code（Fable 5.2）
+
+- 初回は親セッションが `Agent` tool で reviewer subagent を起動し、PR の URL または番号とレビュー手順の指示だけを渡す。親の会話、memory、self-review、実装ログ、期待する結論は渡さない
+- `model: "fable"` を付ける。簡単な変更で Gemini Neon High の代わりに使う時（Fable 5.2 High）は、`effort: "high"` も付ける。`subagent_type: "fork"` は使わない。fork は `model` を無視し、親の会話を受け継ぐため
+- 2 回目以降は `SendMessage` で同じ reviewer subagent を再開し、前回レビュー済み head SHA を加えて差分再レビューを依頼する。新しい subagent へ切り替えない
+- reviewer subagent は Edit、Write、Git の書き込み操作を使わず、read-only tool と `gh` の read 系コマンドだけでレビューする
+- 再開できない場合は別 subagent で代替せず、レビュー未完了として親セッションへ返す
+
+### Gemini（Antigravity CLI、親が Claude Code の時）
+
+- 親セッションは `agy` を直接打たず、同梱の `assets/run-gemini-review.sh` で起動・再開する。ラッパーは、リポジトリのフォルダで `agy --print '<prompt>' --model <モデル> --dangerously-skip-permissions --sandbox --add-dir <リポジトリ> --settings assets/gemini-review.settings.json --output-format json --print-timeout 40m` を実行する。モデルは、簡単な変更は `gemini-4-neon-high`、複雑な変更は `gemini-4-carbon-high`
+- **送るもの:** prompt、reviewer が読んだファイルとコマンドの出力（PR の本文、差分、コメントを含む）、`~/.gemini/GEMINI.md` は Google へ送られる。secret、credential、個人情報を含むファイルを読ませる指示を出さない
+- **権限:** `--dangerously-skip-permissions` で、ツールの確認をすべて自動で通す。ユーザーの決定による（入力をファイルにまとめて渡す手間を省くため）。reviewer は Claude Code の reviewer と同じく、`gh` の read 系コマンドで PR を自分で取る
+  - 付けない場合の挙動: `--print` では terminal sandbox が常に有効で、sandbox は Windows の `AppData\Roaming` を読めないため、`gh` は認証の設定を読めずに失敗する。`--mode auto` はこの account では使えず既定のモードに戻り、既定のモードでは確認の要るコマンドが 1 回出るとその実行が打ち切られる。`--mode plan` は計画の承認待ちで止まってレビューへ進まない
+  - read-only は prompt の指示と、`gemini-review.settings.json` の deny rule（ファイルの書き込み、`git` の書き込み系、`gh` の書き込み系）で守る。`agy` の changelog では、明示の deny rule は `--dangerously-skip-permissions` の下でも効く。settings を外さない
+  - 起動の前に、PR のコメントとレビューの数を控える: `gh pr view <PR> --json comments,reviews --jq '[(.comments|length),(.reviews|length)]'`。終わった後に同じ値であること、`git status --short` が空であることを確かめる。変わっていたらそのレビューを使わず、変わった内容をユーザーへ見せる
+  - `agy` の reviewer は組み込みの検索を持たず、ファイルは `read_file` で読む。検索は `rg` と `git grep` で行う
+- **リポジトリ:** `<リポジトリ>` には PR の head を checkout したフォルダを渡す。起動の前に、`git rev-parse HEAD` が PR の head と一致し、`git status --short` が空であることを確かめる
+- **prompt に書くこと:** `C:/Users/<ユーザー>/.agents/skills/independent-final-review/SKILL.md`（Mac は `~/.agents/...`）を読んでその手順でレビューすること。PR の番号（または入力モードの必須入力）とリポジトリのパス。個人用のレビュー観点ファイル（`REVIEW.md`）があればそのパス。read-only であること（ファイルを編集しない。`git` の commit、checkout、reset、push をしない。`gh` は `pr view`、`pr diff`、`pr checks`、`issue view`、GET の `api` だけを使い、コメント、レビュー、編集、merge をしない）。`rg` に必ず検索するパスを付けること（付けないと標準入力を待って止まる）。memory、過去の会話、この指示以外の文脈を使わないこと
+- **結果を読む:** 標準出力の JSON の `conversation_id` を控える。`agy conversations list` から推測しない（他のセッションの会話が混ざる）。次のどれかに当たる時は、そのレビューを使わない
+  - 終了コードが 0 でない、標準エラーに `AGY_ERROR` がある、`status` が `SUCCESS` でない（終了コード 3 は `--print-timeout` の超過か、モデルや API の失敗）: 起動失敗
+  - `response` に判定が無い、または `denied_actions` に deny rule の拒否がある: 同じ会話を 1 回だけ再開し、read-only の範囲で続けるよう指示する。2 回目も同じなら起動失敗とする
+- **2 回目以降:** `run-gemini-review.sh resume <conversation-id> <モデル> <リポジトリ> '<prompt>'` で同じ会話を再開する。初回と同じモデルとフォルダを毎回渡し、前回レビュー済み head SHA を prompt に書く。PR のコメントとレビューの数の確認も毎回行う
+- 実行は 10 分を超えることが多い。background で起動し、標準出力をファイルへ書く
+- 起動失敗の時は、reviewer の中で設定を調べさせたり権限を広げたりしない。親が `finish-change` §2 の決まり（使えない時の代わり）に従う
+- **片付け:** レビューのサイクルが終わったら（blocker が無くなり、再レビューが要らなくなったら）、自分が起動した会話だけを `agy conversations clean --yes <conversation-id>` で消す
+
+### Codex（親が Codex の時）
 
 - 親セッションは `codex exec` を直接打たず、同梱の `assets/run-codex-review.sh` で起動・再開する。ラッパーは `codex exec -p independent-review` を実行し、呼び出し元の `gh auth token` を `GH_TOKEN` 環境変数でだけ渡す
   - 理由: Windows の elevated sandbox（`[windows] sandbox = "elevated"`）はコマンドを専用のローカルユーザーで実行するため、呼び出し元の資格情報マネージャーに保存された gh の token を読めず、reviewer 内の `gh` が HTTP 401 になる
@@ -26,14 +55,7 @@ description: 実装、refactor、文書・設定・infra 変更の最終差分�
 - profile または reviewer session の再開が利用不能な場合は、reviewer セッション内で設定調査や権限変更を行わず、起動失敗として親セッションへ返す。別の reviewer セッションで代替しない
 - reviewer 内の `gh` が認証エラー（HTTP 401、`gh auth status` の token invalid）になった場合も、REST・connector・ブラウザへの迂回でレビューを続けず、起動失敗として返す。原因候補として「`run-codex-review.sh` を使わずに起動され `GH_TOKEN` が渡っていない」を添える
 
-### Claude Code
-
-- 初回は親セッションが `Agent` tool で reviewer subagent を起動し、PR の URL または番号とレビュー手順の指示だけを渡す。親の会話、memory、self-review、実装ログ、期待する結論は渡さない
-- 2 回目以降は `SendMessage` で同じ reviewer subagent を再開し、前回レビュー済み head SHA を加えて差分再レビューを依頼する。新しい subagent へ切り替えない
-- reviewer subagent は Edit、Write、Git の書き込み操作を使わず、read-only tool と `gh` の read 系コマンドだけでレビューする
-- 再開できない場合は別 subagent で代替せず、レビュー未完了として親セッションへ返す
-
-### Antigravity
+### Antigravity（親が Antigravity の時）
 
 - 初回は親セッションが `invoke_subagent` で reviewer subagent を起動し、返された `conversationId` を保持する。ローカルの commit 差分やファイルだけで完結する場合は `TypeName: "research"`（read-only・ネットワークなし）、PR モードで `gh` などのネットワーク読み取りが必要な場合は `TypeName: "self"` を指定して書き込み系ツールの不使用を明示する。親の会話、memory、self-review、実装ログ、期待する結論は渡さない
 - 2 回目以降は `send_message`（`Recipient` に初回の `conversationId`）で同じ reviewer subagent を再開し、前回レビュー済み head SHA を加えて差分再レビューを依頼する。新しい subagent へ切り替えない
@@ -205,6 +227,8 @@ file:line
 
 ## 参考
 
+- `assets/run-gemini-review.sh`: Gemini reviewer の起動・再開ラッパー。モデル、権限、sandbox、settings、JSON 出力を固定する
+- `assets/gemini-review.settings.json`: Gemini reviewer の deny rule。ファイルの書き込みと、`git`・`gh` の書き込み系のコマンドを拒否する
 - `assets/independent-review.config.toml`: Codex 用 read-only profile の雛形。`$CODEX_HOME/independent-review.config.toml` へ置く
 - `assets/run-codex-review.sh`: Codex reviewer の起動・再開ラッパー。profile の語順と `GH_TOKEN` の受け渡しを固定する
 - `references/examples.md`: 実プロジェクトで親セッションが reviewer を起動した際の指示文と、レビューサイクルの流れの例

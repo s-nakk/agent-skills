@@ -22,7 +22,11 @@ prompt では PR を URL ではなく番号で渡す。worktree 分離のガー�
 
 ## 親セッションが Claude Code で reviewer を起動する
 
-`Agent` tool の prompt に渡す文面。親の判断や実装ログを含めない。
+reviewer のモデルと本数は `finish-change` §2 で決める。複雑な変更では、下の Fable 5.2 と Gemini Carbon High を同じメッセージで並べて起動する。
+
+### Fable 5.2
+
+`Agent` tool に `model: "fable"` を付ける（簡単な変更で Neon High の代わりに使う時は `effort: "high"` も）。`subagent_type: "fork"` にしない。prompt に渡す文面。親の判断や実装ログを含めない。
 
 ```text
 あなたは独立 reviewer です。独立レビュースキル（independent-final-review）の手順に従い、
@@ -36,6 +40,42 @@ memory、過去セッション、この指示以外の文脈は参照しない�
 ```text
 同じ PR の差分再レビューです。前回レビュー済み head は a1b2c3d です。
 その head から現 head までの差分だけを対象にしてください。
+```
+
+### Gemini（Antigravity CLI）
+
+`<repo>` は PR の head を checkout したフォルダ。`git rev-parse HEAD` が PR の head と同じで、`git status --short` が空であることを確かめる。起動の前に、PR のコメントとレビューの数を控える。
+
+```bash
+gh pr view 1234 --json comments,reviews --jq '[(.comments|length),(.reviews|length)]' > before-1234.txt
+```
+
+prompt はファイルに書き、background で実行して出力をファイルへ書く。
+
+```bash
+cat > "<scratchpad>/prompt-1234.txt" <<'PROMPT'
+あなたは独立 reviewer です。C:/Users/<ユーザー>/.agents/skills/independent-final-review/SKILL.md を読み、その手順で PR #1234 を PR モードで read-only レビューしてください。
+コードはリポジトリ <repo>（PR の head を checkout 済み）にあります。レビュー観点は ~/.claude/review/<リポジトリ名>/REVIEW.md にあります。
+read-only の決まり:
+- ファイルを編集しないでください。git の commit、checkout、reset、push をしないでください
+- gh は pr view、pr diff、pr checks、issue view と、GET の api だけを使ってください。コメント、レビュー、編集、merge はしないでください
+- rg には必ず検索するパスを付けてください（付けないと標準入力を待って止まります）
+- memory、過去の会話、この指示以外の文脈を使わないでください
+- 結果は SKILL.md の「出力」の形で、日本語で返してください
+PROMPT
+~/.agents/skills/independent-final-review/assets/run-gemini-review.sh \
+  gemini-4-carbon-high <repo> "$(cat "<scratchpad>/prompt-1234.txt")" > review-1234.json 2> review-1234.err
+echo "exit=$?"
+```
+
+`review-1234.json` の `conversation_id` を控え、`status`、`denied_actions`、`response` を見る（判定の仕方は SKILL.md の §起動形態）。終わったら `git status --short` が空であること、PR のコメントとレビューの数が `before-1234.txt` と同じであることを確かめる。
+
+差分再レビューは、同じ会話を再開する。
+
+```bash
+~/.agents/skills/independent-final-review/assets/run-gemini-review.sh resume <conversation-id> \
+  gemini-4-carbon-high <repo> \
+  '同じ PR の差分再レビューです。前回レビュー済み head は a1b2c3d です。その head から現 head までの差分だけを対象にしてください。read-only の決まりは初回と同じです。'
 ```
 
 ## レビューサイクルの流れ

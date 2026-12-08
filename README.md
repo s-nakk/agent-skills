@@ -7,7 +7,7 @@ Claude Code、Codex、Antigravity で使う、開発フロー用の自作 Skill 
 
 | Skill | 役割 | 主な依存 |
 |---|---|---|
-| [`independent-final-review`](skills/independent-final-review/SKILL.md) | 実装者から独立した reviewer セッションで、PR や commit 差分を read-only のリスク重み付き敵対的検証にかける。再レビューは同じ reviewer を再開する | Codex: `assets/independent-review.config.toml` の profile。Claude Code / Antigravity: subagent |
+| [`independent-final-review`](skills/independent-final-review/SKILL.md) | 実装者から独立した reviewer セッションで、PR や commit 差分を read-only のリスク重み付き敵対的検証にかける。再レビューは同じ reviewer を再開する | Claude Code: Fable 5.2 の subagent と、Antigravity CLI（`agy`）の Gemini（`assets/run-gemini-review.sh`）。Codex: `assets/independent-review.config.toml` の profile。Antigravity: subagent |
 | [`github-issue-flow`](skills/github-issue-flow/SKILL.md) | GitHub Issue を起点に、既存 Issue を変更せず worktree 分離・SDD/TDD・検証・独立レビュー・完了報告（指示時は draft PR）まで進める定型フロー | `gh` |
 | [`thermo-nuclear-code-quality-review`](skills/thermo-nuclear-code-quality-review/SKILL.md) | 抽象化の質、巨大ファイル化、条件分岐の増殖を極めて厳しく審査する保守性レビュー | なし |
 | [`test-case-matrix`](skills/test-case-matrix/SKILL.md) | テストケースを、処理の段階ごとの決定表（縦にケース、横に結果を変える因子とその値、必要なら 2 因子の組み合わせ表）にまとめた HTML を作る。実装の前にケースを策定して独立 reviewer に過不足を確かめさせ、ユーザーと合意してから TDD で進める場面と、PR のテストの網羅性を確かめる場面で使う | Python 3（`scripts/build_matrix.py`） |
@@ -70,6 +70,7 @@ GitHub の「Code → Download ZIP」で取得・展開し、必要な `skills/<
 
 ### Skill ごとの追加設定
 
+- `independent-final-review`（Gemini）: Antigravity CLI（`agy`）が PATH にあり、ログイン済みであること。`assets/run-gemini-review.sh` が `assets/gemini-review.settings.json`（書き込み系の deny rule）を読むので、追加のコピーは要らない
 - `independent-final-review`（Codex）: `skills/independent-final-review/assets/independent-review.config.toml` を `$CODEX_HOME/independent-review.config.toml`（既定 `~/.codex/`）へコピーする。read-only sandbox と GitHub への network だけを許可する profile
 - `compact-prep`（Claude Code の自動注入を使う場合）: `skills/compact-prep/references/setup.md` に従って hook を登録する。Antigravity や Codex、ツール間の手動引き継ぎでは hook 登録なしで状態ファイルの保存・読み込みとして使える
 - `explained-diff-review`: Python 3 と `git` が PATH にあること。`scripts/review_tool.py` がスナップショット取得、レビューデータの検証、画面生成、返信 payload の検証を行う。画面は `assets/review-page.html` の固定テンプレートから単独 HTML として生成し、作業ファイル（`snapshot.json`、`review.json`、生成した HTML）は repository の外に置く。ブラウザで直接開くか、localhost で配信して表示する。Claude Code で `Artifact` ツールがあり、ユーザーが求めた時は、`--target artifact` で作って非公開の Artifact として公開できる（差分とパスが claude.ai へ送られるので、初回は承諾を取る）
