@@ -1,0 +1,1762 @@
+<!doctype html>
+<html lang="__FINDINGS_LANG__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__FINDINGS_TITLE__</title>
+<style>
+:root{color-scheme:light dark}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+html,body{margin:0;min-height:100%}
+body{
+  --ft-text:light-dark(#1a1a18,#ecebe4);
+  --ft-text-2:light-dark(#585753,#b8b6ad);
+  --ft-text-3:light-dark(#7c7b75,#8e8c84);
+  --ft-bg:light-dark(#f4f3ee,#181816);
+  --ft-s1:light-dark(#eceae3,#22221f);
+  --ft-s2:light-dark(#ffffff,#2a2a27);
+  --ft-s-sel:light-dark(#e5effa,#223040);
+  --ft-bd:light-dark(rgba(0,0,0,.13),rgba(255,255,255,.14));
+  --ft-bd2:light-dark(rgba(0,0,0,.24),rgba(255,255,255,.26));
+  --ft-bd3:light-dark(rgba(0,0,0,.42),rgba(255,255,255,.44));
+  --ft-acc-bg:light-dark(rgba(25,103,185,.12),rgba(96,170,245,.16));
+  --ft-acc-bd:light-dark(#5a9be0,#6caef2);
+  --ft-acc-tx:light-dark(#0c447c,#b8d8f8);
+  --ft-ok-bg:light-dark(rgba(62,130,24,.15),rgba(130,195,80,.18));
+  --ft-ok-bd:light-dark(#629c36,#89c25b);
+  --ft-ok-tx:light-dark(#244d0a,#c5e29f);
+  --ft-ok-solid:light-dark(#3b7f1b,#68a83b);
+  --ft-ng-bg:light-dark(rgba(205,54,54,.13),rgba(240,115,115,.16));
+  --ft-ng-bd:light-dark(#df7878,#ec8c8c);
+  --ft-ng-tx:light-dark(#7d1d1d,#f9c4c4);
+  --ft-warn-bg:light-dark(rgba(218,136,18,.15),rgba(245,175,65,.18));
+  --ft-warn-bd:light-dark(#d89228,#eab04d);
+  --ft-warn-tx:light-dark(#663905,#fbd085);
+  --ft-sans:system-ui,-apple-system,"Segoe UI",sans-serif;
+  --ft-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --ft-r:8px;
+  background:var(--ft-bg);
+  color:var(--ft-text);
+  font-family:var(--ft-sans);
+  font-size:14px;
+  line-height:1.5;
+}
+.ft-topbar{
+  position:sticky;
+  top:0;
+  z-index:30;
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 16px;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px 20px;
+  background:var(--ft-s2);
+  border-bottom:1px solid var(--ft-bd2);
+}
+.ft-topbar-left{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline;min-width:0}
+.ft-topbar h1{font-size:17px;font-weight:600;margin:0}
+.ft-topbar-right{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ft-progress{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid var(--ft-acc-bd);background:var(--ft-acc-bg);color:var(--ft-acc-tx);white-space:nowrap}
+.ft-wrap{max-width:1440px;margin:0 auto;padding:14px 20px 48px}
+.ft-card{background:var(--ft-s2);border:1px solid var(--ft-bd);border-radius:12px;padding:12px 16px;margin:0 0 14px}
+.ft-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 16px;font-size:13px}
+.ft-meta-item{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ft-meta-wide{grid-column:1 / -1}
+.ft-k{font-size:12px;color:var(--ft-text-2);font-weight:500}
+.ft-v{word-break:break-word}
+.ft-mono{font-family:var(--ft-mono);font-size:12px;word-break:break-all}
+.ft-pill-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ft-pill{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;line-height:1.35;padding:1px 7px;border-radius:var(--ft-r);border:1px solid var(--ft-bd);background:var(--ft-s1);color:var(--ft-text-2);white-space:nowrap}
+.ft-pill.ft-ok{background:var(--ft-ok-bg);border-color:var(--ft-ok-bd);color:var(--ft-ok-tx)}
+.ft-pill.ft-ng{background:var(--ft-ng-bg);border-color:var(--ft-ng-bd);color:var(--ft-ng-tx)}
+.ft-pill.ft-warn{background:var(--ft-warn-bg);border-color:var(--ft-warn-bd);color:var(--ft-warn-tx)}
+.ft-pill.ft-acc{background:var(--ft-acc-bg);border-color:var(--ft-acc-bd);color:var(--ft-acc-tx)}
+.ft-link{color:var(--ft-acc-tx);text-decoration:underline;text-underline-offset:2px}
+.ft-link:hover{opacity:.85}
+.ft-filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding:10px 14px;background:var(--ft-s2);border:1px solid var(--ft-bd);border-radius:12px;margin:0 0 16px}
+.ft-filter-field{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--ft-text-2)}
+.ft-filter-field select{font:inherit;font-size:13px;padding:4px 8px;border-radius:6px;border:1px solid var(--ft-bd2);background:var(--ft-s1);color:var(--ft-text)}
+.ft-filter-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
+.ft-btn{font:inherit;font-size:13px;line-height:1.4;padding:5px 12px;border-radius:var(--ft-r);border:1px solid var(--ft-bd2);background:var(--ft-s1);color:var(--ft-text);cursor:pointer}
+.ft-btn:hover:not(:disabled){border-color:var(--ft-bd3)}
+.ft-btn:disabled{opacity:.45;cursor:default}
+.ft-btn-sm{font-size:12px;padding:2px 8px}
+.ft-btn-xs{font-size:11.5px;padding:2px 6px;border-radius:6px}
+.ft-btn-primary{background:var(--ft-acc-bg);border-color:var(--ft-acc-bd);color:var(--ft-acc-tx);font-weight:600}
+
+.ft-toggle{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  font:inherit;
+  font-size:12px;
+  line-height:1.2;
+  padding:3px 8px 3px 5px;
+  border-radius:999px;
+  border:1px solid var(--ft-bd2);
+  background:var(--ft-s1);
+  color:var(--ft-text-2);
+  cursor:pointer;
+  white-space:nowrap;
+}
+.ft-toggle:hover{border-color:var(--ft-bd3);color:var(--ft-text)}
+.ft-toggle-track{
+  position:relative;
+  display:inline-block;
+  width:26px;
+  height:15px;
+  border-radius:999px;
+  background:var(--ft-bd2);
+  flex-shrink:0;
+  transition:background .12s;
+}
+.ft-toggle-thumb{
+  position:absolute;
+  top:2px;
+  left:2px;
+  width:11px;
+  height:11px;
+  border-radius:50%;
+  background:#fff;
+  transition:transform .12s;
+}
+.ft-toggle.ft-toggle-on{
+  background:var(--ft-ok-bg);
+  border-color:var(--ft-ok-bd);
+  color:var(--ft-ok-tx);
+  font-weight:600;
+}
+.ft-toggle.ft-toggle-on .ft-toggle-track{background:var(--ft-ok-solid)}
+.ft-toggle.ft-toggle-on .ft-toggle-thumb{transform:translateX(11px)}
+
+.ft-workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+@media (min-width:1100px){
+  .ft-workspace{grid-template-columns:minmax(0,1fr) 470px}
+}
+.ft-sidepanel{
+  position:sticky;
+  top:62px;
+  max-height:calc(100vh - 78px);
+  overflow-y:auto;
+  background:var(--ft-s2);
+  border:1px solid var(--ft-bd2);
+  border-radius:12px;
+  padding:14px 16px;
+}
+.ft-sidepanel-empty{color:var(--ft-text-2);font-size:13px;padding:18px 6px;text-align:center}
+
+.ft-target-sec{margin:0 0 20px}
+.ft-target-head{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:baseline;margin:0 0 8px}
+.ft-target-head h2{font-size:15px;font-weight:600;margin:0}
+.ft-table-wrap{background:var(--ft-s2);border:1px solid var(--ft-bd2);border-radius:10px;overflow-x:auto}
+.ft-table{width:100%;border-collapse:collapse;font-size:13px}
+.ft-table th{
+  text-align:left;
+  font-size:11.5px;
+  font-weight:600;
+  color:var(--ft-text-2);
+  background:var(--ft-s1);
+  padding:7px 10px;
+  border-bottom:1px solid var(--ft-bd2);
+  white-space:nowrap;
+}
+.ft-table td{
+  padding:8px 10px;
+  border-bottom:1px solid var(--ft-bd);
+  vertical-align:middle;
+}
+.ft-table tr:last-child td{border-bottom:0}
+.ft-row{cursor:pointer;transition:background .1s}
+.ft-row:hover{background:var(--ft-s1)}
+.ft-row.ft-row-selected{background:var(--ft-s-sel)}
+.ft-row.ft-row-selected td:first-child{box-shadow:inset 3px 0 0 var(--ft-acc-bd)}
+.ft-cell-dec{width:1%;white-space:nowrap}
+.ft-cell-id{width:1%;white-space:nowrap}
+.ft-cell-sev{width:1%;white-space:nowrap}
+.ft-id{font-family:var(--ft-mono);font-size:12px;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--ft-s1);border:1px solid var(--ft-bd2);white-space:nowrap}
+.ft-cell-title{font-weight:600;min-width:200px}
+.ft-title-inner{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ft-cell-risk{min-width:200px;max-width:340px}
+.ft-risk-inline{display:flex;align-items:baseline;gap:6px}
+.ft-risk-snippet{font-size:12.5px;color:var(--ft-text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ft-acc-row > td{padding:12px 14px;background:var(--ft-s1);border-bottom:1px solid var(--ft-bd2)}
+.ft-acc-inner{background:var(--ft-s2);border:1px solid var(--ft-bd2);border-radius:10px;padding:14px 16px}
+
+.ft-detail{display:grid;gap:10px}
+.ft-detail-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding-bottom:6px;border-bottom:1px solid var(--ft-bd)}
+.ft-detail-nav{display:flex;gap:6px;align-items:center}
+.ft-detail-title{font-size:14.5px;font-weight:600;margin:0}
+
+.ft-facts{
+  border:1px solid var(--ft-bd);
+  border-radius:var(--ft-r);
+  background:var(--ft-s1);
+  padding:8px 10px;
+  display:grid;
+  gap:6px;
+  font-size:12.5px;
+}
+.ft-fact-row{
+  display:grid;
+  grid-template-columns:6.2em minmax(0,1fr);
+  gap:8px;
+  align-items:baseline;
+}
+.ft-fact-k{
+  font-size:11.5px;
+  font-weight:600;
+  color:var(--ft-text-2);
+  white-space:nowrap;
+}
+.ft-fact-v{min-width:0;word-break:break-word}
+.ft-code-links{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.ft-risk-line{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:baseline}
+.ft-fact-sub{font-size:12px;color:var(--ft-text-2);margin-top:2px}
+.ft-rec-line{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+.ft-ev-stack{display:grid;gap:2px}
+
+.ft-prose p{margin:0 0 4px}
+.ft-prose p:last-child{margin-bottom:0}
+.ft-prose ul{margin:0 0 4px;padding-left:18px}
+.ft-prose ul:last-child{margin-bottom:0}
+.ft-prose code{font-family:var(--ft-mono);font-size:11.5px;padding:0 4px;border-radius:4px;background:var(--ft-s2);border:1px solid var(--ft-bd)}
+
+.ft-detail-lower{display:grid;gap:10px;padding-top:4px;border-top:1px solid var(--ft-bd)}
+.ft-detail-dec-bar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.ft-prior-line{font-size:12px;color:var(--ft-acc-tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+.ft-draft-box{border:1px solid var(--ft-bd2);border-radius:var(--ft-r);padding:9px 11px;background:var(--ft-s1);display:grid;gap:7px}
+.ft-draft-head{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:space-between}
+.ft-field-label{font-size:12px;font-weight:600;color:var(--ft-text-2)}
+.ft-draft-ta{font-family:var(--ft-mono);font-size:12.5px;background:var(--ft-s2);min-height:80px}
+.ft-translation{font-size:12px;color:var(--ft-text-2);background:var(--ft-s2);border-left:3px solid var(--ft-bd2);padding:5px 9px;border-radius:4px}
+.ft-field{display:grid;gap:4px}
+.ft-field label{font-size:12px;color:var(--ft-text-2);font-weight:600}
+textarea{font:inherit;font-size:13px;line-height:1.45;width:100%;box-sizing:border-box;padding:6px 9px;border-radius:var(--ft-r);border:1px solid var(--ft-bd2);background:var(--ft-s1);color:var(--ft-text);resize:vertical}
+textarea:focus{outline:2px solid var(--ft-acc-bd);outline-offset:1px;background:var(--ft-s2)}
+.ft-list{margin:0;padding-left:18px;display:grid;gap:4px;font-size:13px}
+.ft-hint{font-size:12.5px;color:var(--ft-text-2);margin:0}
+.ft-warn-banner{font-size:13px;color:var(--ft-warn-tx);background:var(--ft-warn-bg);border:1px solid var(--ft-warn-bd);border-radius:var(--ft-r);padding:8px 12px;margin:8px 0}
+.ft-err-text{font-size:12.5px;color:var(--ft-ng-tx);margin:0}
+.ft-sec-title{font-size:16px;font-weight:600;margin:24px 0 8px}
+.ft-handoff{margin-top:10px;display:grid;gap:8px}
+.ft-handoff textarea{font-family:var(--ft-mono);font-size:12px;min-height:130px;background:var(--ft-s1)}
+.ft-actions{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+[hidden]{display:none!important}
+@media (max-width:640px){
+  .ft-topbar{padding:8px 12px}
+  .ft-wrap{padding:12px 12px 36px}
+  .ft-filter-actions{margin-left:0}
+  .ft-fact-row{grid-template-columns:1fr;gap:2px}
+}
+</style>
+</head>
+<body>
+<div id="ft-root"></div>
+<script type="application/json" id="ft-data">__FINDINGS_DATA_JSON__</script>
+<script>
+(function () {
+  "use strict";
+
+  var RISK_SNIPPET_LEN = 42;
+
+  var L = {
+    ja: {
+      parseError: "指摘データを読み込めませんでした。",
+      repo: "リポジトリ",
+      workItem: "作業項目",
+      targets: "対象",
+      reviewers: "レビュアー",
+      generatedAt: "生成時刻",
+      snapshotId: "Snapshot ID",
+      progress: function (postCount, total) { return "出す " + postCount + " / " + total; },
+      filterTarget: "対象",
+      filterKind: "種類",
+      filterSeverity: "重さ",
+      filterLikelihood: "起きやすさ",
+      filterDecision: "判断",
+      filterAll: "すべて",
+      resetFilters: "絞り込みを解除",
+      showingCount: function (vis, total) { return total + " 件中 " + vis + " 件を表示"; },
+      keyHint: "行クリックで詳細 / ↑↓・j・k で移動",
+      noMatch: "条件に一致する指摘はありません。",
+      colDecision: "判断",
+      colId: "ID",
+      colTitle: "見出し",
+      colSeverity: "重さ",
+      colRisk: "リスク",
+      sideEmpty: "一覧の行を押すと、ここに指摘の詳細と文面案が表示されます（↑↓ または j / k キーでも移動できます）。",
+      prevBtn: "前へ",
+      nextBtn: "次へ",
+      closeBtn: "閉じる",
+      sourcesLabel: "出どころ",
+      priorPrefix: "前回の判断",
+      decisionLabel: "判断",
+      decPost: "出す",
+      decSkip: "出さない",
+      factSummary: "要約",
+      factCode: "対象のコード",
+      factRisk: "リスク",
+      factConditionPrefix: "条件: ",
+      factRec: "推奨と理由",
+      factEvidence: "根拠",
+      factDetail: "詳細",
+      authorStance: "作者の回答",
+      commentLabel: "コメント（任意）",
+      commentPlaceholder: "補足・質問・修正の方針など",
+      detailHeading: "詳細",
+      draftHeading: "文面案",
+      checkDraftBadge: "文面を確認",
+      draftEdited: "編集済み",
+      draftOriginal: "未編集",
+      draftRestore: "元の文面に戻す",
+      draftEmptyWarn: "「出す」にした指摘では文面を空にできません。",
+      translationHeading: "確認用の訳",
+      excludedHeading: "外した指摘（判断の対象外）",
+      unverifiedHeading: "確かめていないこと（判断の対象外）",
+      overallCommentHeading: "ページ全体へのコメント",
+      overallCommentPlaceholder: "全体の方針や伝えたいことがあれば記入してください",
+      exportHeading: "判断の書き出し",
+      exportNote: "入力内容は Snapshot ID ごとにこのブラウザの localStorage に自動保存されます。",
+      exportBtn: "判断を書き出す",
+      resetSavedBtn: "入力を初期状態に戻す",
+      resetConfirm: "このページの判断・コメント・文面編集を初期状態に戻しますか？",
+      resetYes: "戻す",
+      resetNo: "やめる",
+      staleExportNotice: "判断が変わったので、もう一度書き出してください",
+      handoffHint: "次のメッセージを会話に貼り付けてください。",
+      copyBtn: "メッセージをコピー",
+      copied: "クリップボードにコピーしました。",
+      copyFailed: "自動コピーできませんでした。選択されたテキストを Ctrl+C（Mac は ⌘C）でコピーしてください。",
+      summaryHeader: function (repo, sid) { return "指摘の判断 (" + repo + " / " + sid + ")"; },
+      summaryLine: function (label, ids) { return label + " (" + ids.length + "): " + (ids.length ? ids.join(", ") : "なし"); },
+      summaryEdited: function (ids) { return "編集した文面 (" + ids.length + "): " + (ids.length ? ids.join(", ") : "なし"); },
+      summaryCommented: function (ids) { return "コメントあり (" + ids.length + "): " + (ids.length ? ids.join(", ") : "なし"); },
+      summaryOverall: function (has) { return "全体コメント: " + (has ? "あり" : "なし"); },
+      kinds: {
+        "bug": "不具合",
+        "decision": "判断・仕様確認",
+        "test-gap": "テスト不足",
+        "description": "説明・文書",
+        "naming": "命名",
+        "question": "質問",
+        "other": "その他"
+      },
+      severities: {
+        "blocker": "Blocker",
+        "should-fix": "Should fix",
+        "minor": "Minor",
+        "info": "Info"
+      },
+      likelihoods: {
+        "high": "高",
+        "medium": "中",
+        "low": "低",
+        "unknown": "不明"
+      },
+      recommendations: {
+        "post": "出す",
+        "skip": "見送る",
+        "reply": "スレッド返信",
+        "ask": "確認・質問"
+      },
+      placements: {
+        "inline": "インライン",
+        "pr": "PR 全体",
+        "reply": "スレッド返信"
+      }
+    },
+    en: {
+      parseError: "Failed to load findings data.",
+      repo: "Repository",
+      workItem: "Work item",
+      targets: "Targets",
+      reviewers: "Reviewers",
+      generatedAt: "Generated at",
+      snapshotId: "Snapshot ID",
+      progress: function (postCount, total) { return "Post " + postCount + " / " + total; },
+      filterTarget: "Target",
+      filterKind: "Kind",
+      filterSeverity: "Severity",
+      filterLikelihood: "Likelihood",
+      filterDecision: "Decision",
+      filterAll: "All",
+      resetFilters: "Reset filters",
+      showingCount: function (vis, total) { return "Showing " + vis + " of " + total; },
+      keyHint: "Click row for details / ↑↓ or j/k to navigate",
+      noMatch: "No findings match the current filters.",
+      colDecision: "Decision",
+      colId: "ID",
+      colTitle: "Title",
+      colSeverity: "Severity",
+      colRisk: "Risk",
+      sideEmpty: "Select a row in the table to inspect its details and draft comment (use ↑↓ or j/k to move).",
+      prevBtn: "Prev",
+      nextBtn: "Next",
+      closeBtn: "Close",
+      sourcesLabel: "Sources",
+      priorPrefix: "Prior",
+      decisionLabel: "Decision",
+      decPost: "Post",
+      decSkip: "Skip",
+      factSummary: "Summary",
+      factCode: "Code",
+      factRisk: "Risk",
+      factConditionPrefix: "Condition: ",
+      factRec: "Rec.",
+      factEvidence: "Evidence",
+      factDetail: "Details",
+      authorStance: "Author's stance",
+      commentLabel: "Comment (optional)",
+      commentPlaceholder: "Notes, questions, or instructions",
+      detailHeading: "Details",
+      draftHeading: "Draft comment",
+      checkDraftBadge: "Check draft",
+      draftEdited: "Edited",
+      draftOriginal: "Original",
+      draftRestore: "Reset to original",
+      draftEmptyWarn: "Draft body cannot be empty when toggled to Post.",
+      translationHeading: "Translation",
+      excludedHeading: "Excluded findings (not for decision)",
+      unverifiedHeading: "Unverified items (not for decision)",
+      overallCommentHeading: "Overall comment",
+      overallCommentPlaceholder: "Optional overall notes for the agent",
+      exportHeading: "Export decisions",
+      exportNote: "Your inputs are automatically saved in this browser's localStorage keyed by Snapshot ID.",
+      exportBtn: "Export decisions",
+      resetSavedBtn: "Reset inputs to initial state",
+      resetConfirm: "Reset all decisions, comments, and draft edits on this page?",
+      resetYes: "Reset",
+      resetNo: "Cancel",
+      staleExportNotice: "Decisions changed since the last export. Please export again.",
+      handoffHint: "Paste the message below into the conversation.",
+      copyBtn: "Copy message",
+      copied: "Copied to clipboard.",
+      copyFailed: "Automatic copy was blocked. The text is selected; press Ctrl+C (⌘C on Mac) to copy.",
+      summaryHeader: function (repo, sid) { return "Findings decisions (" + repo + " / " + sid + ")"; },
+      summaryLine: function (label, ids) { return label + " (" + ids.length + "): " + (ids.length ? ids.join(", ") : "none"); },
+      summaryEdited: function (ids) { return "Edited drafts (" + ids.length + "): " + (ids.length ? ids.join(", ") : "none"); },
+      summaryCommented: function (ids) { return "With comments (" + ids.length + "): " + (ids.length ? ids.join(", ") : "none"); },
+      summaryOverall: function (has) { return "Overall comment: " + (has ? "yes" : "none"); },
+      kinds: {
+        "bug": "Bug",
+        "decision": "Decision",
+        "test-gap": "Test gap",
+        "description": "Description",
+        "naming": "Naming",
+        "question": "Question",
+        "other": "Other"
+      },
+      severities: {
+        "blocker": "Blocker",
+        "should-fix": "Should fix",
+        "minor": "Minor",
+        "info": "Info"
+      },
+      likelihoods: {
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low",
+        "unknown": "Unknown"
+      },
+      recommendations: {
+        "post": "Post",
+        "skip": "Skip",
+        "reply": "Reply",
+        "ask": "Ask"
+      },
+      placements: {
+        "inline": "Inline",
+        "pr": "PR comment",
+        "reply": "Thread reply"
+      }
+    }
+  };
+
+  function h(tag, attrs, kids) {
+    var el = document.createElement(tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (!Object.prototype.hasOwnProperty.call(attrs, k) || attrs[k] == null) continue;
+        if (k === "class") el.className = attrs[k];
+        else if (k === "text") el.textContent = String(attrs[k]);
+        else if (k === "hidden") el.hidden = !!attrs[k];
+        else if (k === "disabled") el.disabled = !!attrs[k];
+        else el.setAttribute(k, String(attrs[k]));
+      }
+    }
+    if (kids) {
+      for (var i = 0; i < kids.length; i++) {
+        var c = kids[i];
+        if (c == null) continue;
+        el.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+      }
+    }
+    return el;
+  }
+
+  function pill(text, tone) {
+    return h("span", { class: "ft-pill" + (tone ? " ft-" + tone : ""), text: text });
+  }
+
+  function truncateText(str, maxLen) {
+    var s = String(str || "").replace(/\s+/g, " ").trim();
+    if (s.length <= maxLen) return s;
+    return s.slice(0, maxLen) + "…";
+  }
+
+  function safeHttpUrl(url) {
+    if (typeof url !== "string") return null;
+    var trimmed = url.trim();
+    if (/^https?:\/\/\S+$/i.test(trimmed)) return trimmed;
+    return null;
+  }
+
+  function externalLink(url, label, cls) {
+    var safe = safeHttpUrl(url);
+    if (!safe) return h("span", { class: cls || "", text: label });
+    var a = h("a", {
+      class: "ft-link" + (cls ? " " + cls : ""),
+      href: safe,
+      target: "_blank",
+      rel: "noopener noreferrer",
+      text: label
+    });
+    a.addEventListener("click", function (ev) { ev.stopPropagation(); });
+    return a;
+  }
+
+  function encodeBase64Utf8(obj) {
+    var bytes = new TextEncoder().encode(JSON.stringify(obj));
+    var bin = "";
+    for (var i = 0; i < bytes.length; i++) {
+      bin += String.fromCharCode(bytes[i]);
+    }
+    return btoa(bin);
+  }
+
+  function renderInlineCode(text) {
+    var frag = document.createDocumentFragment();
+    var str = String(text || "");
+    var re = /`([^`\n]+)`/g;
+    var last = 0;
+    var m;
+    while ((m = re.exec(str)) !== null) {
+      if (m.index > last) {
+        frag.appendChild(document.createTextNode(str.slice(last, m.index)));
+      }
+      frag.appendChild(h("code", { text: m[1] }));
+      last = m.index + m[0].length;
+    }
+    if (last < str.length) {
+      frag.appendChild(document.createTextNode(str.slice(last)));
+    }
+    return frag;
+  }
+
+  function renderFormattedDetail(text) {
+    var box = h("div", { class: "ft-prose" });
+    var lines = String(text || "").replace(/\r\n/g, "\n").split("\n");
+    var paraLines = [];
+    var listItems = [];
+
+    function flushPara() {
+      if (!paraLines.length) return;
+      var p = h("p");
+      for (var i = 0; i < paraLines.length; i++) {
+        if (i > 0) p.appendChild(document.createTextNode(" "));
+        p.appendChild(renderInlineCode(paraLines[i]));
+      }
+      box.appendChild(p);
+      paraLines = [];
+    }
+
+    function flushList() {
+      if (!listItems.length) return;
+      var ul = h("ul");
+      for (var i = 0; i < listItems.length; i++) {
+        var li = h("li");
+        li.appendChild(renderInlineCode(listItems[i]));
+        ul.appendChild(li);
+      }
+      box.appendChild(ul);
+      listItems = [];
+    }
+
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      if (line.trim() === "") {
+        flushPara();
+        flushList();
+      } else if (line.indexOf("- ") === 0) {
+        flushPara();
+        listItems.push(line.slice(2));
+      } else {
+        flushList();
+        paraLines.push(line.trim());
+      }
+    }
+    flushPara();
+    flushList();
+    return box;
+  }
+
+  function githubRepoBaseUrl(context, target) {
+    if (target && typeof target.url === "string" && target.url.trim() !== "") {
+      var m = target.url.trim().match(/^https?:\/\/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+?)(?:\.git)?(?:\/|$)/i);
+      return m ? ("https://github.com/" + m[1]) : null;
+    }
+    var repo = (context && typeof context.repository === "string") ? context.repository.trim() : "";
+    var mUrl = repo.match(/^https?:\/\/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+?)(?:\.git)?\/?$/i);
+    if (mUrl) return "https://github.com/" + mUrl[1];
+    if (/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) {
+      return "https://github.com/" + repo;
+    }
+    return null;
+  }
+
+  function buildLocationUrl(location, context, target, explicitEvidenceUrl) {
+    var direct = safeHttpUrl(explicitEvidenceUrl);
+    if (direct) return direct;
+    var loc = String(location || "").trim();
+    if (!loc) return null;
+    var sha = (target && typeof target.head_sha === "string") ? target.head_sha.trim() : "";
+    if (!sha) return null;
+    var base = githubRepoBaseUrl(context, target);
+    if (!base) return null;
+    var m = loc.match(/^(.+?):(\d+)(?:-(\d+))?$/);
+    var rawPath = m ? m[1] : loc;
+    var startLine = m ? m[2] : null;
+    var endLine = m ? m[3] : null;
+    var encodedPath = rawPath.replace(/^\/+/, "").split("/").map(encodeURIComponent).join("/");
+    var anchor = startLine ? ("#L" + startLine + (endLine ? "-L" + endLine : "")) : "";
+    return base + "/blob/" + encodeURIComponent(sha) + "/" + encodedPath + anchor;
+  }
+
+  function isWideViewport() {
+    if (typeof window !== "undefined" && typeof window.innerWidth === "number" && window.innerWidth > 0) {
+      return window.innerWidth >= 1100;
+    }
+    return true;
+  }
+
+  var root = document.getElementById("ft-root");
+  var data;
+  try {
+    data = JSON.parse(document.getElementById("ft-data").textContent);
+  } catch (err) {
+    root.textContent = "";
+    root.appendChild(h("div", { class: "ft-wrap" }, [
+      h("p", { class: "ft-err-text", text: L.ja.parseError + " / " + L.en.parseError })
+    ]));
+    return;
+  }
+
+  var locale = data.locale === "en" ? "en" : "ja";
+  var T = L[locale];
+  var ctx = data.context || {};
+  var targets = ctx.targets || [];
+  var reviewers = ctx.reviewers || [];
+  var findings = data.findings || [];
+  var snapshotId = data.snapshot_id || "";
+  var STORE_KEY = snapshotId;
+
+  var targetById = {};
+  targets.forEach(function (t) { targetById[t.id] = t; });
+  var reviewerLabelById = {};
+  reviewers.forEach(function (r) { reviewerLabelById[r.id] = r.label; });
+  var findingById = {};
+  findings.forEach(function (f) { findingById[f.id] = f; });
+
+  var orderedFindingIds = [];
+  targets.forEach(function (t) {
+    findings.forEach(function (f) {
+      if (f.target === t.id) orderedFindingIds.push(f.id);
+    });
+  });
+
+  var state = {
+    decisions: {},
+    comments: {},
+    draftBodies: {},
+    draftChecked: {},
+    overallComment: ""
+  };
+  var isExportShown = false;
+  var exportSeq = 0;
+
+  function initDefaultState() {
+    state.decisions = {};
+    state.comments = {};
+    state.draftBodies = {};
+    state.draftChecked = {};
+    state.overallComment = "";
+    findings.forEach(function (f) {
+      var pdDec = f.prior_decision && f.prior_decision.decision;
+      state.decisions[f.id] = (pdDec === "post" || pdDec === "skip") ? pdDec : "skip";
+      state.comments[f.id] = "";
+      state.draftBodies[f.id] = f.draft ? f.draft.body : "";
+    });
+  }
+
+  function saveToStorage() {
+    if (!STORE_KEY) return;
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        decisions: state.decisions,
+        comments: state.comments,
+        draftBodies: state.draftBodies,
+        draftChecked: state.draftChecked,
+        overallComment: state.overallComment
+      }));
+    } catch (e) {}
+  }
+
+  function invalidateExportedMessage() {
+    exportSeq++;
+    if (!isExportShown || !handoffHost) return;
+    isExportShown = false;
+    handoffHost.textContent = "";
+    handoffHost.appendChild(h("div", {
+      class: "ft-warn-banner",
+      role: "status",
+      "aria-live": "polite",
+      text: T.staleExportNotice
+    }));
+  }
+
+  function persistState() {
+    saveToStorage();
+    invalidateExportedMessage();
+  }
+
+  function restoreState() {
+    if (!STORE_KEY) return;
+    var saved = null;
+    try {
+      saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+    } catch (e) {
+      saved = null;
+    }
+    if (!saved || typeof saved !== "object") return;
+    if (saved.decisions && typeof saved.decisions === "object") {
+      findings.forEach(function (f) {
+        var d = saved.decisions[f.id];
+        if (d === "post" || d === "skip") state.decisions[f.id] = d;
+      });
+    }
+    if (saved.comments && typeof saved.comments === "object") {
+      findings.forEach(function (f) {
+        if (typeof saved.comments[f.id] === "string") state.comments[f.id] = saved.comments[f.id];
+      });
+    }
+    if (saved.draftBodies && typeof saved.draftBodies === "object") {
+      findings.forEach(function (f) {
+        if (f.draft && typeof saved.draftBodies[f.id] === "string") {
+          state.draftBodies[f.id] = saved.draftBodies[f.id];
+        }
+      });
+    }
+    if (saved.draftChecked && typeof saved.draftChecked === "object") {
+      findings.forEach(function (f) {
+        if (saved.draftChecked[f.id] === true) {
+          state.draftChecked[f.id] = true;
+        }
+      });
+    }
+    if (typeof saved.overallComment === "string") {
+      state.overallComment = saved.overallComment;
+    }
+  }
+
+  initDefaultState();
+  restoreState();
+
+  var filters = { target: "all", kind: "all", severity: "all", likelihood: "all", decision: "all" };
+  var selectedId = null;
+  var lastWideMode = isWideViewport();
+
+  var rowRefs = {};
+  var targetSecRefs = {};
+  var sidePanelEl = null;
+  var activeDetailRef = null;
+  var progressBadges = [];
+  var showingCountEl = null;
+  var noMatchEl = null;
+  var overallCommentTa = null;
+  var handoffHost = null;
+  var exportSectionEl = null;
+
+  function severityTone(sev) {
+    if (sev === "blocker") return "ng";
+    if (sev === "should-fix") return "warn";
+    if (sev === "minor") return "acc";
+    return "";
+  }
+
+  function likelihoodTone(lk) {
+    if (lk === "high") return "ng";
+    if (lk === "medium") return "warn";
+    if (lk === "low") return "acc";
+    return "";
+  }
+
+  function recommendationTone(rec) {
+    if (rec === "post" || rec === "reply") return "acc";
+    if (rec === "ask") return "warn";
+    return "";
+  }
+
+  function isDraftEdited(f) {
+    if (!f.draft) return false;
+    return state.draftBodies[f.id] !== f.draft.body;
+  }
+
+  function requiresDraftCheckBadge(f) {
+    return Boolean(
+      f.prior_decision &&
+      f.prior_decision.decision === "post" &&
+      !state.draftChecked[f.id]
+    );
+  }
+
+  function matchesFilter(f) {
+    var dec = state.decisions[f.id] === "post" ? "post" : "skip";
+    var lk = (f.risk && f.risk.likelihood) ? f.risk.likelihood : "unknown";
+    var decisionOk = (f.id === selectedId) || filters.decision === "all" || dec === filters.decision;
+    return (
+      (filters.target === "all" || f.target === filters.target) &&
+      (filters.kind === "all" || f.kind === filters.kind) &&
+      (filters.severity === "all" || f.severity === filters.severity) &&
+      (filters.likelihood === "all" || lk === filters.likelihood) &&
+      decisionOk
+    );
+  }
+
+  function visibleFindingIds() {
+    return orderedFindingIds.filter(function (fid) {
+      return matchesFilter(findingById[fid]);
+    });
+  }
+
+  function setDecision(fid, val) {
+    state.decisions[fid] = val === "post" ? "post" : "skip";
+    persistState();
+    syncUiState();
+  }
+
+  function handleToggle(fid, fromRow) {
+    var cur = state.decisions[fid] === "post" ? "post" : "skip";
+    var nextVal = cur === "post" ? "skip" : "post";
+    if (fromRow && nextVal === "post") {
+      state.decisions[fid] = "post";
+      persistState();
+      selectFinding(fid, false);
+      if (activeDetailRef && activeDetailRef.draftSectionEl) {
+        activeDetailRef.draftSectionEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+      return;
+    }
+    setDecision(fid, nextVal);
+  }
+
+  function renderToggleSwitch(fid, fromRow) {
+    var labelEl = h("span", { class: "ft-toggle-text", text: T.decSkip });
+    var trackEl = h("span", { class: "ft-toggle-track", "aria-hidden": "true" }, [
+      h("span", { class: "ft-toggle-thumb" })
+    ]);
+    var btn = h("button", {
+      type: "button",
+      role: "switch",
+      class: "ft-toggle",
+      "aria-checked": "false",
+      "aria-label": T.decisionLabel + " " + fid
+    }, [trackEl, labelEl]);
+    btn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      handleToggle(fid, Boolean(fromRow));
+    });
+    return { btn: btn, labelEl: labelEl };
+  }
+
+  function updateToggleSwitch(ctl, dec) {
+    if (!ctl || !ctl.btn) return;
+    var isOn = dec === "post";
+    ctl.btn.className = "ft-toggle" + (isOn ? " ft-toggle-on" : "");
+    ctl.btn.setAttribute("aria-checked", isOn ? "true" : "false");
+    ctl.labelEl.textContent = isOn ? T.decPost : T.decSkip;
+  }
+
+  // Shared detail component mounted in right side panel (>=1100px) or row accordion (<1100px)
+  function buildDetailView(f) {
+    var target = targetById[f.target] || null;
+    var vis = visibleFindingIds();
+    var idx = vis.indexOf(f.id);
+
+    var prevBtn = h("button", {
+      type: "button",
+      class: "ft-btn ft-btn-xs",
+      disabled: idx <= 0,
+      text: T.prevBtn
+    });
+    prevBtn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      moveSelection(-1);
+    });
+
+    var nextBtn = h("button", {
+      type: "button",
+      class: "ft-btn ft-btn-xs",
+      disabled: idx < 0 || idx >= vis.length - 1,
+      text: T.nextBtn
+    });
+    nextBtn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      moveSelection(1);
+    });
+
+    var closeBtn = h("button", {
+      type: "button",
+      class: "ft-btn ft-btn-xs",
+      text: T.closeBtn
+    });
+    closeBtn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      selectFinding(null);
+    });
+
+    var rootBox = h("div", { class: "ft-detail", "data-detail-id": f.id });
+
+    var sourceLabels = (f.sources || []).map(function (sid) { return reviewerLabelById[sid] || sid; }).join(", ");
+    rootBox.appendChild(h("div", { class: "ft-detail-top" }, [
+      h("div", { class: "ft-pill-row" }, [
+        h("span", { class: "ft-id", text: f.id }),
+        pill(T.severities[f.severity] || f.severity, severityTone(f.severity)),
+        pill(T.kinds[f.kind] || f.kind),
+        sourceLabels ? pill(T.sourcesLabel + ": " + sourceLabels) : null
+      ]),
+      h("div", { class: "ft-detail-nav" }, [prevBtn, nextBtn, closeBtn])
+    ]));
+
+    rootBox.appendChild(h("h3", { class: "ft-detail-title", text: f.title }));
+
+    // Upper half: 1 unified compact block of labeled rows
+    var factsBox = h("div", { class: "ft-facts", "data-section": "facts" });
+    function addFact(label, kids) {
+      factsBox.appendChild(h("div", { class: "ft-fact-row" }, [
+        h("span", { class: "ft-fact-k", text: label }),
+        h("div", { class: "ft-fact-v" }, kids)
+      ]));
+    }
+
+    // 1. Summary (要約)
+    addFact(T.factSummary, [h("span", { text: f.summary || "" })]);
+
+    // 2. Target code (対象のコード: evidence[].location as a row of links)
+    var codeNodes = [];
+    (f.evidence || []).forEach(function (ev) {
+      if (!ev || !ev.location) return;
+      var locUrl = buildLocationUrl(ev.location, ctx, target, ev.url);
+      codeNodes.push(
+        locUrl
+          ? externalLink(locUrl, ev.location, "ft-mono")
+          : h("span", { class: "ft-mono", text: ev.location })
+      );
+    });
+    if (codeNodes.length) {
+      addFact(T.factCode, [h("div", { class: "ft-code-links" }, codeNodes)]);
+    }
+
+    // 3. Risk (リスク: likelihood pill + impact, and condition on 1-2 lines)
+    if (f.risk) {
+      var lk = f.risk.likelihood || "unknown";
+      var riskKids = [
+        h("div", { class: "ft-risk-line" }, [
+          pill(T.likelihoods[lk] || lk, likelihoodTone(lk)),
+          h("span", { text: f.risk.impact || "" })
+        ])
+      ];
+      if (f.risk.condition) {
+        riskKids.push(h("div", { class: "ft-fact-sub", text: T.factConditionPrefix + f.risk.condition }));
+      }
+      addFact(T.factRisk, riskKids);
+    }
+
+    // 4. Recommendation & reason (推奨と理由: 1 line)
+    var recLineKids = [
+      pill(T.recommendations[f.recommendation] || f.recommendation, recommendationTone(f.recommendation))
+    ];
+    if (f.recommendation_reason) {
+      recLineKids.push(h("span", { text: f.recommendation_reason }));
+    }
+    addFact(T.factRec, [h("div", { class: "ft-rec-line" }, recLineKids)]);
+
+    // 5. Evidence (根拠: evidence[].label + existing thread & author_stance)
+    var evLines = [];
+    (f.evidence || []).forEach(function (ev) {
+      if (!ev || !ev.label) return;
+      if (!ev.location && ev.url) {
+        evLines.push(h("div", null, [externalLink(ev.url, ev.label)]));
+      } else {
+        evLines.push(h("div", { text: ev.label }));
+      }
+    });
+    if (f.thread && f.thread.label) {
+      var thParts = [
+        f.thread.url ? externalLink(f.thread.url, f.thread.label) : h("span", { text: f.thread.label })
+      ];
+      if (f.thread.author_stance) {
+        thParts.push(h("span", { class: "ft-fact-sub", text: " — " + T.authorStance + ": " + f.thread.author_stance }));
+      }
+      evLines.push(h("div", null, thParts));
+    }
+    if (evLines.length) {
+      addFact(T.factEvidence, [h("div", { class: "ft-ev-stack" }, evLines)]);
+    }
+
+    // 6. Optional detail (詳細: placed at the end of the same upper block when present)
+    if (f.detail) {
+      addFact(T.factDetail, [renderFormattedDetail(f.detail)]);
+    }
+
+    rootBox.appendChild(factsBox);
+
+    // Lower half: Toggle (+ 1-line prior_decision note), Draft (editor + translation), Comment only
+    var lowerBox = h("div", { class: "ft-detail-lower" });
+    var decToggle = renderToggleSwitch(f.id, false);
+    var decBarKids = [decToggle.btn];
+    if (f.prior_decision && (f.prior_decision.note || f.prior_decision.decision)) {
+      var pdText;
+      if (f.prior_decision.note && f.prior_decision.decision) {
+        var pdLabel = f.prior_decision.decision === "post" ? T.decPost : T.decSkip;
+        pdText = T.priorPrefix + " (" + pdLabel + "): " + f.prior_decision.note;
+      } else if (f.prior_decision.note) {
+        pdText = T.priorPrefix + ": " + f.prior_decision.note;
+      } else {
+        pdText = T.priorPrefix + ": " + (f.prior_decision.decision === "post" ? T.decPost : T.decSkip);
+      }
+      decBarKids.push(h("span", { class: "ft-prior-line", title: pdText, text: pdText }));
+    }
+    lowerBox.appendChild(h("div", { class: "ft-detail-dec-bar" }, decBarKids));
+
+    var detailRef = {
+      fid: f.id,
+      toggleCtl: decToggle,
+      prevBtn: prevBtn,
+      nextBtn: nextBtn,
+      draftStatusPill: null,
+      restoreBtn: null,
+      emptyWarn: null,
+      draftTa: null,
+      draftSectionEl: null,
+      commentTa: null
+    };
+
+    if (f.draft) {
+      var placeText = T.placements[f.draft.placement] || f.draft.placement;
+      var locDetail = f.draft.placement === "inline"
+        ? (f.draft.path + ":" + f.draft.line)
+        : (f.draft.placement === "reply" ? f.draft.reply_to : null);
+
+      var draftStatusPill = pill(T.draftOriginal);
+      var restoreBtn = h("button", { type: "button", class: "ft-btn ft-btn-xs", text: T.draftRestore });
+      var draftTa = h("textarea", {
+        class: "ft-draft-ta",
+        rows: "4",
+        "aria-label": T.draftHeading + " " + f.id
+      });
+      draftTa.value = state.draftBodies[f.id];
+      var emptyWarn = h("p", { class: "ft-err-text", hidden: true, text: T.draftEmptyWarn });
+
+      draftTa.addEventListener("input", function () {
+        state.draftBodies[f.id] = draftTa.value;
+        persistState();
+        syncUiState();
+      });
+
+      restoreBtn.addEventListener("click", function () {
+        state.draftBodies[f.id] = f.draft.body;
+        draftTa.value = f.draft.body;
+        persistState();
+        syncUiState();
+      });
+
+      detailRef.draftStatusPill = draftStatusPill;
+      detailRef.restoreBtn = restoreBtn;
+      detailRef.emptyWarn = emptyWarn;
+      detailRef.draftTa = draftTa;
+
+      var draftSec = h("div", { class: "ft-draft-box" }, [
+        h("div", { class: "ft-draft-head" }, [
+          h("div", { class: "ft-pill-row" }, [
+            h("span", { class: "ft-field-label", text: T.draftHeading }),
+            pill(placeText, "acc"),
+            locDetail ? h("span", { class: "ft-mono", text: locDetail }) : null
+          ]),
+          h("div", { class: "ft-pill-row" }, [draftStatusPill, restoreBtn])
+        ]),
+        draftTa,
+        emptyWarn,
+        f.draft.translation ? h("div", { class: "ft-translation" }, [
+          h("div", { class: "ft-k", text: T.translationHeading }),
+          h("div", { text: f.draft.translation })
+        ]) : null
+      ]);
+      detailRef.draftSectionEl = draftSec;
+      lowerBox.appendChild(draftSec);
+    }
+
+    var commentId = "ft-comment-" + f.id;
+    var commentTa = h("textarea", {
+      id: commentId,
+      rows: "2",
+      placeholder: T.commentPlaceholder
+    });
+    commentTa.value = state.comments[f.id] || "";
+    commentTa.addEventListener("input", function () {
+      state.comments[f.id] = commentTa.value;
+      persistState();
+      syncUiState();
+    });
+    detailRef.commentTa = commentTa;
+
+    lowerBox.appendChild(h("div", { class: "ft-field" }, [
+      h("label", { for: commentId, text: T.commentLabel }),
+      commentTa
+    ]));
+
+    rootBox.appendChild(lowerBox);
+
+    activeDetailRef = detailRef;
+    return rootBox;
+  }
+
+  function mountDetail() {
+    activeDetailRef = null;
+    var wide = isWideViewport();
+    lastWideMode = wide;
+
+    orderedFindingIds.forEach(function (fid) {
+      var r = rowRefs[fid];
+      if (!r) return;
+      r.accTr.hidden = true;
+      r.accHost.textContent = "";
+    });
+
+    var vis = visibleFindingIds();
+    var hasValidSelection = Boolean(selectedId && findingById[selectedId] && vis.indexOf(selectedId) >= 0);
+
+    if (hasValidSelection && !state.draftChecked[selectedId]) {
+      state.draftChecked[selectedId] = true;
+      saveToStorage();
+    }
+
+    if (wide) {
+      sidePanelEl.hidden = false;
+      sidePanelEl.textContent = "";
+      if (hasValidSelection) {
+        sidePanelEl.appendChild(buildDetailView(findingById[selectedId]));
+      } else {
+        sidePanelEl.appendChild(h("div", { class: "ft-sidepanel-empty", text: T.sideEmpty }));
+      }
+    } else {
+      sidePanelEl.hidden = true;
+      sidePanelEl.textContent = "";
+      if (hasValidSelection) {
+        var r = rowRefs[selectedId];
+        if (r) {
+          r.accHost.appendChild(buildDetailView(findingById[selectedId]));
+          r.accTr.hidden = false;
+        }
+      }
+    }
+  }
+
+  function selectFinding(fid, scrollRow) {
+    selectedId = fid;
+    mountDetail();
+    syncUiState();
+    if (scrollRow && fid && rowRefs[fid]) {
+      rowRefs[fid].tr.scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  function moveSelection(delta) {
+    var vis = visibleFindingIds();
+    if (!vis.length) return;
+    if (!selectedId || vis.indexOf(selectedId) < 0) {
+      selectFinding(vis[0], true);
+      return;
+    }
+    var idx = vis.indexOf(selectedId);
+    var nextIdx = idx + delta;
+    if (nextIdx < 0 || nextIdx >= vis.length) return;
+    selectFinding(vis[nextIdx], true);
+  }
+
+  function syncUiState() {
+    var postCount = 0;
+    var vis = visibleFindingIds();
+    var visSet = {};
+    vis.forEach(function (fid) { visSet[fid] = true; });
+
+    findings.forEach(function (f) {
+      var dec = state.decisions[f.id] === "post" ? "post" : "skip";
+      if (dec === "post") postCount++;
+
+      var r = rowRefs[f.id];
+      if (!r) return;
+      var visible = !!visSet[f.id];
+      r.tr.hidden = !visible;
+      if (!visible) {
+        r.accTr.hidden = true;
+      }
+
+      var isSel = visible && selectedId === f.id;
+      r.tr.className = "ft-row" + (isSel ? " ft-row-selected" : "");
+      r.tr.setAttribute("aria-selected", isSel ? "true" : "false");
+      r.tr.setAttribute("data-decision", dec);
+
+      updateToggleSwitch(r.toggleCtl, dec);
+
+      r.badgeSlot.textContent = "";
+      if (requiresDraftCheckBadge(f)) {
+        r.badgeSlot.appendChild(pill(T.checkDraftBadge, "warn"));
+      }
+    });
+
+    targets.forEach(function (t) {
+      var sec = targetSecRefs[t.id];
+      if (!sec) return;
+      var anyVis = sec.findingIds.some(function (fid) { return !!visSet[fid]; });
+      sec.el.hidden = !anyVis;
+    });
+
+    if (showingCountEl) {
+      showingCountEl.textContent = T.showingCount(vis.length, findings.length);
+    }
+    if (noMatchEl) {
+      noMatchEl.hidden = vis.length > 0;
+    }
+
+    progressBadges.forEach(function (el) {
+      el.textContent = T.progress(postCount, findings.length);
+    });
+
+    if (activeDetailRef) {
+      var af = findingById[activeDetailRef.fid];
+      if (!visSet[af.id]) {
+        mountDetail();
+        return;
+      }
+      var adec = state.decisions[af.id] === "post" ? "post" : "skip";
+      updateToggleSwitch(activeDetailRef.toggleCtl, adec);
+      var aidx = vis.indexOf(af.id);
+      activeDetailRef.prevBtn.disabled = aidx <= 0;
+      activeDetailRef.nextBtn.disabled = aidx < 0 || aidx >= vis.length - 1;
+
+      if (af.draft && activeDetailRef.draftStatusPill) {
+        var aedited = isDraftEdited(af);
+        activeDetailRef.draftStatusPill.textContent = aedited ? T.draftEdited : T.draftOriginal;
+        activeDetailRef.draftStatusPill.className = "ft-pill" + (aedited ? " ft-warn" : "");
+        activeDetailRef.restoreBtn.hidden = !aedited;
+        var emptyOnPost = adec === "post" && (state.draftBodies[af.id] || "").trim() === "";
+        activeDetailRef.emptyWarn.hidden = !emptyOnPost;
+      }
+    }
+  }
+
+  function renderTopbar() {
+    var prog = h("span", { class: "ft-progress" });
+    progressBadges.push(prog);
+    var topExportBtn = h("button", { type: "button", class: "ft-btn ft-btn-primary ft-btn-sm", text: T.exportBtn });
+    topExportBtn.addEventListener("click", function () {
+      showExportedMessage();
+      if (exportSectionEl) {
+        exportSectionEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+    return h("header", { class: "ft-topbar" }, [
+      h("div", { class: "ft-topbar-left" }, [
+        h("h1", { text: data.title || "" }),
+        ctx.repository ? pill(ctx.repository) : null
+      ]),
+      h("div", { class: "ft-topbar-right" }, [prog, topExportBtn])
+    ]);
+  }
+
+  function renderContextCard() {
+    var grid = h("div", { class: "ft-meta" });
+
+    grid.appendChild(h("div", { class: "ft-meta-item" }, [
+      h("span", { class: "ft-k", text: T.repo }),
+      h("span", { class: "ft-v ft-mono", text: ctx.repository || "" })
+    ]));
+
+    if (ctx.work_item && ctx.work_item.label) {
+      grid.appendChild(h("div", { class: "ft-meta-item" }, [
+        h("span", { class: "ft-k", text: T.workItem }),
+        h("span", { class: "ft-v" }, [
+          ctx.work_item.url ? externalLink(ctx.work_item.url, ctx.work_item.label) : h("span", { text: ctx.work_item.label })
+        ])
+      ]));
+    }
+
+    if (ctx.generated_at) {
+      grid.appendChild(h("div", { class: "ft-meta-item" }, [
+        h("span", { class: "ft-k", text: T.generatedAt }),
+        h("span", { class: "ft-v ft-mono", text: ctx.generated_at })
+      ]));
+    }
+
+    var revPills = h("div", { class: "ft-pill-row" });
+    reviewers.forEach(function (r) {
+      revPills.appendChild(pill(r.label));
+    });
+    grid.appendChild(h("div", { class: "ft-meta-item" }, [
+      h("span", { class: "ft-k", text: T.reviewers }),
+      revPills
+    ]));
+
+    var targetPills = h("div", { class: "ft-pill-row" });
+    targets.forEach(function (t) {
+      var item = h("span", { class: "ft-pill" }, [
+        t.url ? externalLink(t.url, t.label) : h("span", { text: t.label }),
+        t.head_sha ? h("span", { class: "ft-mono", title: t.head_sha, text: " (" + String(t.head_sha).slice(0, 10) + ")" }) : null
+      ]);
+      targetPills.appendChild(item);
+    });
+    grid.appendChild(h("div", { class: "ft-meta-item ft-meta-wide" }, [
+      h("span", { class: "ft-k", text: T.targets }),
+      targetPills
+    ]));
+
+    grid.appendChild(h("div", { class: "ft-meta-item ft-meta-wide" }, [
+      h("span", { class: "ft-k", text: T.snapshotId }),
+      h("span", { class: "ft-v ft-mono", text: snapshotId })
+    ]));
+
+    return h("section", { class: "ft-card" }, [grid]);
+  }
+
+  function renderFilterBar() {
+    function buildSelect(label, options, onChange) {
+      var sel = h("select", { "aria-label": label });
+      options.forEach(function (opt) {
+        sel.appendChild(h("option", { value: opt[0], text: opt[1] }));
+      });
+      sel.addEventListener("change", function () { onChange(sel.value); });
+      return {
+        wrap: h("label", { class: "ft-filter-field" }, [h("span", { text: label }), sel]),
+        select: sel
+      };
+    }
+
+    var targetOpts = [["all", T.filterAll]];
+    targets.forEach(function (t) { targetOpts.push([t.id, t.label]); });
+    var selTarget = buildSelect(T.filterTarget, targetOpts, function (v) { filters.target = v; syncUiState(); });
+
+    var kindOpts = [["all", T.filterAll]];
+    ["bug", "decision", "test-gap", "description", "naming", "question", "other"].forEach(function (k) {
+      kindOpts.push([k, T.kinds[k] || k]);
+    });
+    var selKind = buildSelect(T.filterKind, kindOpts, function (v) { filters.kind = v; syncUiState(); });
+
+    var sevOpts = [["all", T.filterAll]];
+    ["blocker", "should-fix", "minor", "info"].forEach(function (s) {
+      sevOpts.push([s, T.severities[s] || s]);
+    });
+    var selSev = buildSelect(T.filterSeverity, sevOpts, function (v) { filters.severity = v; syncUiState(); });
+
+    var lkOpts = [["all", T.filterAll]];
+    ["high", "medium", "low", "unknown"].forEach(function (lk) {
+      lkOpts.push([lk, T.likelihoods[lk] || lk]);
+    });
+    var selLk = buildSelect(T.filterLikelihood, lkOpts, function (v) { filters.likelihood = v; syncUiState(); });
+
+    var decisionOpts = [
+      ["all", T.filterAll],
+      ["post", T.decPost],
+      ["skip", T.decSkip]
+    ];
+    var selDecision = buildSelect(T.filterDecision, decisionOpts, function (v) { filters.decision = v; syncUiState(); });
+
+    var resetBtn = h("button", { type: "button", class: "ft-btn ft-btn-sm", text: T.resetFilters });
+    resetBtn.addEventListener("click", function () {
+      filters = { target: "all", kind: "all", severity: "all", likelihood: "all", decision: "all" };
+      selTarget.select.value = "all";
+      selKind.select.value = "all";
+      selSev.select.value = "all";
+      selLk.select.value = "all";
+      selDecision.select.value = "all";
+      syncUiState();
+    });
+
+    showingCountEl = h("span", { class: "ft-hint" });
+
+    return h("section", { class: "ft-filters" }, [
+      selTarget.wrap,
+      selKind.wrap,
+      selSev.wrap,
+      selLk.wrap,
+      selDecision.wrap,
+      h("div", { class: "ft-filter-actions" }, [
+        h("span", { class: "ft-hint", text: T.keyHint }),
+        showingCountEl,
+        resetBtn
+      ])
+    ]);
+  }
+
+  function renderFindingRows(f, tbody) {
+    var toggleCtl = renderToggleSwitch(f.id, true);
+    var lk = (f.risk && f.risk.likelihood) ? f.risk.likelihood : "unknown";
+    var fullImpact = (f.risk && f.risk.impact) ? f.risk.impact : "";
+    var shortImpact = truncateText(fullImpact, RISK_SNIPPET_LEN);
+    var badgeSlot = h("span", { class: "ft-badge-slot" });
+
+    var tr = h("tr", {
+      class: "ft-row",
+      id: "finding-row-" + f.id,
+      "data-id": f.id,
+      tabindex: "0",
+      "aria-selected": "false"
+    }, [
+      h("td", { class: "ft-cell-dec" }, [toggleCtl.btn]),
+      h("td", { class: "ft-cell-id" }, [h("span", { class: "ft-id", text: f.id })]),
+      h("td", { class: "ft-cell-title" }, [
+        h("span", { class: "ft-title-inner" }, [
+          h("span", { text: f.title }),
+          badgeSlot
+        ])
+      ]),
+      h("td", { class: "ft-cell-sev" }, [pill(T.severities[f.severity] || f.severity, severityTone(f.severity))]),
+      h("td", { class: "ft-cell-risk", title: fullImpact }, [
+        h("div", { class: "ft-risk-inline" }, [
+          pill(T.likelihoods[lk] || lk, likelihoodTone(lk)),
+          h("span", { class: "ft-risk-snippet", text: shortImpact })
+        ])
+      ])
+    ]);
+
+    function handleRowClick() {
+      if (selectedId === f.id && !isWideViewport()) {
+        selectFinding(null);
+      } else {
+        selectFinding(f.id);
+      }
+    }
+
+    tr.addEventListener("click", handleRowClick);
+    tr.addEventListener("keydown", function (ev) {
+      if (ev.target !== tr) return;
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        handleRowClick();
+      }
+    });
+
+    var accHost = h("div", { class: "ft-acc-inner" });
+    var accTd = h("td", { colspan: "5" }, [accHost]);
+    var accTr = h("tr", { class: "ft-acc-row", hidden: true }, [accTd]);
+
+    rowRefs[f.id] = {
+      tr: tr,
+      accTr: accTr,
+      accHost: accHost,
+      toggleCtl: toggleCtl,
+      badgeSlot: badgeSlot
+    };
+
+    tbody.appendChild(tr);
+    tbody.appendChild(accTr);
+  }
+
+  function renderWorkspace() {
+    var listCol = h("div", { class: "ft-list-col" });
+    noMatchEl = h("p", { class: "ft-card ft-hint", hidden: true, text: T.noMatch });
+    listCol.appendChild(noMatchEl);
+
+    targets.forEach(function (t) {
+      var list = findings.filter(function (f) { return f.target === t.id; });
+      if (!list.length) return;
+
+      var sec = h("section", { class: "ft-target-sec" });
+      sec.appendChild(h("div", { class: "ft-target-head" }, [
+        h("h2", null, [t.url ? externalLink(t.url, t.label) : h("span", { text: t.label })]),
+        t.head_sha ? pill(String(t.head_sha).slice(0, 10)) : null,
+        pill(String(list.length))
+      ]));
+
+      var thead = h("thead", null, [
+        h("tr", null, [
+          h("th", { scope: "col", text: T.colDecision }),
+          h("th", { scope: "col", text: T.colId }),
+          h("th", { scope: "col", text: T.colTitle }),
+          h("th", { scope: "col", text: T.colSeverity }),
+          h("th", { scope: "col", text: T.colRisk })
+        ])
+      ]);
+
+      var tbody = h("tbody");
+      list.forEach(function (f) {
+        renderFindingRows(f, tbody);
+      });
+
+      var table = h("table", { class: "ft-table" }, [thead, tbody]);
+      sec.appendChild(h("div", { class: "ft-table-wrap" }, [table]));
+
+      targetSecRefs[t.id] = { el: sec, findingIds: list.map(function (f) { return f.id; }) };
+      listCol.appendChild(sec);
+    });
+
+    sidePanelEl = h("aside", { class: "ft-sidepanel", "aria-label": T.detailHeading });
+
+    return h("div", { class: "ft-workspace" }, [listCol, sidePanelEl]);
+  }
+
+  function renderExcludedAndUnverified() {
+    var frag = document.createDocumentFragment();
+    var excluded = data.excluded || [];
+    if (excluded.length) {
+      var exList = h("ul", { class: "ft-list" });
+      excluded.forEach(function (ex) {
+        exList.appendChild(h("li", null, [
+          h("strong", { text: ex.title }),
+          h("span", { text: " — " + ex.reason })
+        ]));
+      });
+      frag.appendChild(h("h2", { class: "ft-sec-title", text: T.excludedHeading }));
+      frag.appendChild(h("section", { class: "ft-card" }, [exList]));
+    }
+
+    var unverified = data.unverified || [];
+    if (unverified.length) {
+      var unvList = h("ul", { class: "ft-list" });
+      unverified.forEach(function (item) {
+        unvList.appendChild(h("li", { text: item }));
+      });
+      frag.appendChild(h("h2", { class: "ft-sec-title", text: T.unverifiedHeading }));
+      frag.appendChild(h("section", { class: "ft-card" }, [unvList]));
+    }
+    return frag;
+  }
+
+  function legacyCopy(ta) {
+    try {
+      ta.focus();
+      ta.select();
+      return document.execCommand("copy");
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function copyToClipboard(text, ta) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(
+        function () { return true; },
+        function () { return legacyCopy(ta); }
+      );
+    }
+    return Promise.resolve(legacyCopy(ta));
+  }
+
+  function buildExportMessage() {
+    var byDec = { post: [], skip: [] };
+    var editedIds = [];
+    var commentedIds = [];
+    var decisionsPayload = [];
+
+    findings.forEach(function (f) {
+      var dec = state.decisions[f.id] === "post" ? "post" : "skip";
+      byDec[dec].push(f.id);
+      var comment = state.comments[f.id] || "";
+      if (comment.trim() !== "") commentedIds.push(f.id);
+
+      var edited = isDraftEdited(f);
+      if (edited) editedIds.push(f.id);
+
+      decisionsPayload.push({
+        id: f.id,
+        decision: dec,
+        comment: comment,
+        draft_body: state.draftBodies[f.id],
+        draft_edited: edited
+      });
+    });
+
+    var payload = {
+      version: 1,
+      kind: "findings-decisions",
+      snapshot_id: snapshotId,
+      repository: ctx.repository || "",
+      decisions: decisionsPayload,
+      overall_comment: state.overallComment || ""
+    };
+
+    var shortSid = snapshotId.length > 19 ? snapshotId.slice(0, 19) : snapshotId;
+    var lines = [
+      T.summaryHeader(ctx.repository || "", shortSid),
+      T.summaryLine(T.decPost, byDec.post),
+      T.summaryLine(T.decSkip, byDec.skip),
+      T.summaryEdited(editedIds),
+      T.summaryCommented(commentedIds),
+      T.summaryOverall((state.overallComment || "").trim() !== ""),
+      "findings_decisions_base64: " + encodeBase64Utf8(payload)
+    ];
+
+    return lines.join("\n");
+  }
+
+  function showExportedMessage() {
+    if (!handoffHost) return;
+    handoffHost.textContent = "";
+    var text = buildExportMessage();
+
+    handoffHost.appendChild(h("p", { class: "ft-hint", text: T.handoffHint }));
+    var ta = h("textarea", { readonly: "readonly", rows: "8", "aria-label": T.handoffHint });
+    ta.value = text;
+    handoffHost.appendChild(ta);
+
+    var statusEl = h("span", { class: "ft-hint", role: "status", "aria-live": "polite" });
+    var copyBtn = h("button", { type: "button", class: "ft-btn ft-btn-primary", text: T.copyBtn });
+    var mySeq = ++exportSeq;
+    isExportShown = true;
+
+    function attemptCopy() {
+      if (!isExportShown || exportSeq !== mySeq) return;
+      copyToClipboard(text, ta).then(function (ok) {
+        if (!isExportShown || exportSeq !== mySeq) return;
+        statusEl.textContent = ok ? T.copied : T.copyFailed;
+        if (!ok) {
+          ta.focus();
+          ta.select();
+        }
+      });
+    }
+
+    copyBtn.addEventListener("click", attemptCopy);
+    handoffHost.appendChild(h("div", { class: "ft-actions" }, [copyBtn, statusEl]));
+    attemptCopy();
+  }
+
+  function renderOverallAndExport() {
+    var frag = document.createDocumentFragment();
+
+    frag.appendChild(h("h2", { class: "ft-sec-title", text: T.overallCommentHeading }));
+    overallCommentTa = h("textarea", {
+      id: "ft-overall-comment",
+      rows: "3",
+      placeholder: T.overallCommentPlaceholder,
+      "aria-label": T.overallCommentHeading
+    });
+    overallCommentTa.value = state.overallComment;
+    overallCommentTa.addEventListener("input", function () {
+      state.overallComment = overallCommentTa.value;
+      persistState();
+    });
+    frag.appendChild(h("section", { class: "ft-card" }, [overallCommentTa]));
+
+    frag.appendChild(h("h2", { class: "ft-sec-title", text: T.exportHeading }));
+    var bottomProg = h("span", { class: "ft-progress" });
+    progressBadges.push(bottomProg);
+
+    var exportBtn = h("button", { type: "button", class: "ft-btn ft-btn-primary", text: T.exportBtn });
+    exportBtn.addEventListener("click", showExportedMessage);
+
+    var resetBtn = h("button", { type: "button", class: "ft-btn", text: T.resetSavedBtn });
+    var confirmGroup = h("span", { class: "ft-actions", hidden: true });
+    var confirmYes = h("button", { type: "button", class: "ft-btn", text: T.resetYes });
+    var confirmNo = h("button", { type: "button", class: "ft-btn", text: T.resetNo });
+    confirmGroup.appendChild(h("span", { class: "ft-err-text", text: T.resetConfirm }));
+    confirmGroup.appendChild(confirmYes);
+    confirmGroup.appendChild(confirmNo);
+
+    resetBtn.addEventListener("click", function () {
+      resetBtn.hidden = true;
+      confirmGroup.hidden = false;
+      confirmNo.focus();
+    });
+    confirmNo.addEventListener("click", function () {
+      confirmGroup.hidden = true;
+      resetBtn.hidden = false;
+      resetBtn.focus();
+    });
+    confirmYes.addEventListener("click", function () {
+      try { if (STORE_KEY) localStorage.removeItem(STORE_KEY); } catch (e) {}
+      initDefaultState();
+      isExportShown = false;
+      if (overallCommentTa) overallCommentTa.value = "";
+      if (handoffHost) handoffHost.textContent = "";
+      confirmGroup.hidden = true;
+      resetBtn.hidden = false;
+      mountDetail();
+      syncUiState();
+    });
+
+    handoffHost = h("div", { class: "ft-handoff" });
+
+    exportSectionEl = h("section", { class: "ft-card" }, [
+      h("div", { class: "ft-actions", style: "margin-bottom:8px" }, [
+        exportBtn,
+        bottomProg,
+        resetBtn,
+        confirmGroup
+      ]),
+      h("p", { class: "ft-hint", text: T.exportNote }),
+      handoffHost
+    ]);
+    frag.appendChild(exportSectionEl);
+    return frag;
+  }
+
+  function isEditableTarget(el) {
+    if (!el || !el.tagName) return false;
+    var tag = String(el.tagName).toUpperCase();
+    if (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT") return true;
+    return Boolean(el.isContentEditable);
+  }
+
+  if (typeof document.addEventListener === "function") {
+    document.addEventListener("keydown", function (ev) {
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (isEditableTarget(ev.target)) return;
+      if (ev.key === "ArrowDown" || ev.key === "j") {
+        ev.preventDefault();
+        moveSelection(1);
+      } else if (ev.key === "ArrowUp" || ev.key === "k") {
+        ev.preventDefault();
+        moveSelection(-1);
+      }
+    });
+  }
+
+  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+    window.addEventListener("resize", function () {
+      var wideNow = isWideViewport();
+      if (wideNow !== lastWideMode) {
+        mountDetail();
+        syncUiState();
+      }
+    });
+  }
+
+  root.textContent = "";
+  root.appendChild(renderTopbar());
+  var mainWrap = h("main", { class: "ft-wrap" });
+  mainWrap.appendChild(renderContextCard());
+  mainWrap.appendChild(renderFilterBar());
+  mainWrap.appendChild(renderWorkspace());
+  mainWrap.appendChild(renderExcludedAndUnverified());
+  mainWrap.appendChild(renderOverallAndExport());
+  root.appendChild(mainWrap);
+
+  mountDetail();
+  syncUiState();
+})();
+</script>
+</body>
+</html>

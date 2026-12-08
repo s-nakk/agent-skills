@@ -1,0 +1,4 @@
+interface:
+  display_name: "Findings Triage"
+  short_description: "Triage review findings in one pass on a standalone HTML page and verify pasted decisions"
+  default_prompt: "Use $findings-triage to present the review findings on a page so I can decide which ones to post."

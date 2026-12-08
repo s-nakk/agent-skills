@@ -1,0 +1,275 @@
+{
+  "version": 1,
+  "title": "注文キャンセルと日次集計の PR レビュー指摘一覧",
+  "locale": "ja",
+  "context": {
+    "repository": "example-org/example-app",
+    "work_item": {
+      "label": "ISSUE-42 注文キャンセル時の在庫戻しと日次売上集計の整合",
+      "url": "https://github.com/example-org/example-app/issues/42"
+    },
+    "targets": [
+      {
+        "id": "pr-101",
+        "label": "#101 注文キャンセル API と在庫戻しの追加",
+        "url": "https://github.com/example-org/example-app/pull/101",
+        "head_sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
+      },
+      {
+        "id": "pr-102",
+        "label": "#102 日次売上集計バッチからキャンセル済み注文を除外",
+        "url": "https://github.com/example-org/example-app/pull/102",
+        "head_sha": "b2c3d4e5f60718293a4b5c6d7e8f90123456789a"
+      }
+    ],
+    "reviewers": [
+      {
+        "id": "self",
+        "label": "自分"
+      },
+      {
+        "id": "rev-a",
+        "label": "Reviewer A"
+      },
+      {
+        "id": "rev-b",
+        "label": "Reviewer B"
+      }
+    ],
+    "generated_at": "2026-04-01T10:30:00Z"
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "target": "pr-101",
+      "kind": "bug",
+      "severity": "blocker",
+      "title": "同じ注文への同時キャンセル要求で在庫が二重に戻る",
+      "summary": "状態検査と更新が別クエリに分かれており、並走する 2 リクエストが両方とも `CONFIRMED` を読んで在庫を加算できてしまいます。",
+      "risk": {
+        "impact": "実在庫より多い在庫数が記録され、欠品商品に新規注文が入って顧客への出荷遅延や手動キャンセル対応が発生します。",
+        "likelihood": "medium",
+        "condition": "通信タイムアウト時の自動再送やボタン連打で、同一注文への要求が重なったときに起きます。"
+      },
+      "detail": "- 並走リクエストが同時に `status == 'CONFIRMED'` を読む\n- 両方が `stock_repo.restore` を実行し、`CANCELED` を 2 回書き込む\n- `WHERE status = 'CONFIRMED'` の条件付き更新または行ロックが必要",
+      "evidence": [
+        {
+          "label": "ロックなしで状態を読み取り後に在庫を加算している箇所",
+          "location": "src/orders/cancel_service.py:58",
+          "url": "https://github.com/example-org/example-app/pull/101/files#diff-1"
+        },
+        {
+          "label": "リポジトリ層の update_status が無条件で上書きしている箇所",
+          "location": "src/orders/order_repository.py:94"
+        }
+      ],
+      "sources": [
+        "self",
+        "rev-a"
+      ],
+      "recommendation": "post",
+      "recommendation_reason": "リトライや二重送信で在庫数が壊れるため、マージ前に修正が必要です。",
+      "draft": {
+        "placement": "inline",
+        "path": "src/orders/cancel_service.py",
+        "line": 58,
+        "body": "Two concurrent cancel requests on `src/orders/cancel_service.py:58` can both read `CONFIRMED` and call `stock_repo.restore` twice. Guard the transition with `SELECT ... FOR UPDATE` or a conditional update (`WHERE status = 'CONFIRMED'`) before restoring stock.",
+        "translation": "`src/orders/cancel_service.py:58` で並走する 2 つのキャンセル要求が両方 `CONFIRMED` を読んで `stock_repo.restore` を 2 回呼べます。在庫を戻す前に `SELECT ... FOR UPDATE` か条件付き更新（`WHERE status = 'CONFIRMED'`）で遷移を保護してください。"
+      }
+    },
+    {
+      "id": "F2",
+      "target": "pr-101",
+      "kind": "decision",
+      "severity": "should-fix",
+      "title": "出荷準備中の注文をキャンセル可能にするかが作業項目と食い違う",
+      "summary": "ISSUE-42 の受け入れ条件では `PREPARING` はキャンセル不可（`409 Conflict`）ですが、実装では許可リストに入っています。",
+      "risk": {
+        "impact": "倉庫で梱包に入った注文を顧客がキャンセルできてしまい、キャンセル済み商品の誤出荷と回収・返金対応が発生します。",
+        "likelihood": "high",
+        "condition": "注文が出荷準備中（PREPARING）に遷移してから発送完了になるまでの間に利用者がキャンセル操作を行ったときに起きます。"
+      },
+      "detail": "受け入れ条件 2 と `CANCELABLE_STATUSES` の定義が食い違っています。仕様変更が無ければ `PREPARING` を外す必要があります。",
+      "evidence": [
+        {
+          "label": "CANCELABLE_STATUSES に PREPARING が含まれている定義",
+          "location": "src/orders/cancel_service.py:19"
+        },
+        {
+          "label": "作業項目の受け入れ条件 2",
+          "url": "https://github.com/example-org/example-app/issues/42"
+        }
+      ],
+      "sources": [
+        "self"
+      ],
+      "recommendation": "ask",
+      "recommendation_reason": "仕様の意図によってコード側と作業項目側のどちらを直すかが変わるため、確認が必要です。",
+      "draft": {
+        "placement": "inline",
+        "path": "src/orders/cancel_service.py",
+        "line": 19,
+        "body": "`CANCELABLE_STATUSES` in `src/orders/cancel_service.py:19` includes `PREPARING`, whereas ISSUE-42 AC 2 specifies `409 Conflict` once preparation starts. Please remove `PREPARING` or confirm if the spec changed.",
+        "translation": "`src/orders/cancel_service.py:19` の `CANCELABLE_STATUSES` に `PREPARING` が含まれていますが、ISSUE-42 の受け入れ条件 2 では出荷準備開始後は `409 Conflict` とされています。`PREPARING` を外すか、仕様変更があったか確認してください。"
+      }
+    },
+    {
+      "id": "F3",
+      "target": "pr-101",
+      "kind": "test-gap",
+      "severity": "should-fix",
+      "title": "すでにキャンセル済みの注文を再キャンセルした時の冪等性テストが無い",
+      "summary": "既存スレッドでは再送時に在庫を動かさず `200 OK` を返す方針が示されていますが、その分岐の単体テストがありません。",
+      "risk": {
+        "impact": "将来の改修で早期 return が崩れても CI で検知できず、再送時に在庫の二重加算や 500 エラーが顧客へ返る退行が起きます。",
+        "likelihood": "low",
+        "condition": "今後の改修で注文キャンセル処理の分岐順序や例外処理を変更したときに起きます。"
+      },
+      "detail": "`src/orders/cancel_service.py:44` に早期 return が足されましたが、`tests/orders/test_cancel_api.py` に再呼び出しの検証がありません。",
+      "evidence": [
+        {
+          "label": "キャンセル済み時の早期 return 分岐",
+          "location": "src/orders/cancel_service.py:44"
+        },
+        {
+          "label": "キャンセル API のテストファイル",
+          "location": "tests/orders/test_cancel_api.py:12"
+        }
+      ],
+      "sources": [
+        "rev-a",
+        "rev-b"
+      ],
+      "thread": {
+        "label": "Review comment #discussion_r501",
+        "url": "https://github.com/example-org/example-app/pull/101#discussion_r501",
+        "author_stance": "タイムアウト再送を考慮し、CANCELED 済みなら在庫を戻さず 200 OK を返すように直した。"
+      },
+      "recommendation": "reply",
+      "recommendation_reason": "既存スレッドの方針に対する回帰テスト不足なので、そのスレッドへの返信で依頼するのが自然です。",
+      "prior_decision": {
+        "decision": "post",
+        "note": "初回トリアージ（2026-04-01 09:45）で返信することを選択"
+      },
+      "draft": {
+        "placement": "reply",
+        "reply_to": "discussion_r501",
+        "body": "The early return at `src/orders/cancel_service.py:44` has no unit test yet. Please add a test in `tests/orders/test_cancel_api.py` calling cancel twice on the same order to verify the second call returns 200 without restoring stock again.",
+        "translation": "`src/orders/cancel_service.py:44` の早期 return にまだ単体テストがありません。同じ注文に 2 回キャンセルを呼んで、2 回目が在庫を増やさず 200 を返すことを確かめるテストを `tests/orders/test_cancel_api.py` に追加してください。"
+      }
+    },
+    {
+      "id": "F4",
+      "target": "pr-102",
+      "kind": "bug",
+      "severity": "should-fix",
+      "title": "タイムゾーン境界でキャンセル時刻の判定が UTC のままになっている",
+      "summary": "注文日の集計窓は `Asia/Tokyo` で切っているのに対し、`canceled_at` の比較だけ UTC の日付境界を使っています。",
+      "risk": {
+        "impact": "経理担当者が確認する日次売上レポートで、深夜〜早朝にキャンセルされた注文の除外日が 1 日ずれ、決済実績との突合差異が発生します。",
+        "likelihood": "unknown",
+        "condition": "DB セッションが UTC で、日本時間の 00:00〜08:59 に注文キャンセルが行われたときに起きます。"
+      },
+      "detail": "`window_end` が UTC 0 時で計算されており、`00:00〜08:59 JST` のキャンセルが前日分とずれる可能性があります。",
+      "evidence": [
+        {
+          "label": "集計窓の終端計算と canceled_at の比較式",
+          "location": "src/reports/daily_sales_job.py:73"
+        }
+      ],
+      "sources": [
+        "rev-b"
+      ],
+      "recommendation": "post",
+      "recommendation_reason": "DB カラムのタイムゾーン格納規則次第で集計値がずれるため、確認と修正を求めるべきです。",
+      "prior_decision": {
+        "note": "前回は出すを選択、今回文面案を簡潔に改稿"
+      },
+      "draft": {
+        "placement": "inline",
+        "path": "src/reports/daily_sales_job.py",
+        "line": 73,
+        "body": "`ordered_at` is bucketed in `Asia/Tokyo`, but `window_end` at `src/reports/daily_sales_job.py:73` compares `canceled_at` against midnight UTC. Align `window_end` to the same `Asia/Tokyo` day boundary.",
+        "translation": "`ordered_at` は `Asia/Tokyo` で区切っていますが、`src/reports/daily_sales_job.py:73` の `window_end` は `canceled_at` を UTC 0 時と比較しています。`window_end` も同じ `Asia/Tokyo` の日付境界に揃えてください。"
+      }
+    },
+    {
+      "id": "F5",
+      "target": "pr-102",
+      "kind": "description",
+      "severity": "minor",
+      "title": "PR 本文の移行手順に過去分の再集計コマンドが書かれていない",
+      "summary": "デプロイ当日に既にキャンセルされた注文がある場合、日次集計の再実行が必要かどうかが PR 本文から分かりません。",
+      "risk": {
+        "impact": "運用担当者がリリース当日の再集計ジョブを実行し忘れ、切り替え当日のキャンセル分が日次売上に計上されたままになります。",
+        "likelihood": "medium",
+        "condition": "PR #101 のリリース後に当日分のキャンセルが発生してから PR #102 をデプロイしたときに起きます。"
+      },
+      "detail": "`daily_sales_job.py --target-date` で再集計できますが、#101 と #102 のデプロイ順序と再実行の要否が PR 本文にありません。",
+      "evidence": [
+        {
+          "label": "バッチの再実行オプション定義",
+          "location": "src/reports/daily_sales_job.py:112"
+        }
+      ],
+      "sources": [
+        "self"
+      ],
+      "recommendation": "skip",
+      "recommendation_reason": "運用手順書側でまとめて案内予定のため、PR コメントは見送っても構いません。",
+      "prior_decision": {
+        "decision": "skip",
+        "note": "リリース手順書側で扱う方針のため前回見送り"
+      },
+      "draft": {
+        "placement": "pr",
+        "body": "The PR description does not state the deploy order with #101 or whether deploy-day sales must be recalculated. Please document in Release Notes whether `daily_sales_job.py --target-date` needs to run after deploying #102.",
+        "translation": "PR 本文に #101 とのデプロイ順序と当日の再集計の要否が書かれていません。#102 のデプロイ後に `daily_sales_job.py --target-date` の実行が必要かを Release Notes に記載してください。"
+      }
+    },
+    {
+      "id": "F6",
+      "target": "pr-102",
+      "kind": "naming",
+      "severity": "info",
+      "title": "内部ヘルパー関数 `_rows_without_void` の名前がドメイン用語と異なる",
+      "summary": "コードベースの他箇所では `canceled` を使っており `void` は使われていませんが、ファイル内限定の private 関数です。",
+      "risk": {
+        "impact": "利用者や運用への直接の影響はありませんが、保守担当者が `void` と `canceled` に業務上の違いがあるか調べる手間が生じます。",
+        "likelihood": "low"
+      },
+      "evidence": [
+        {
+          "label": "private ヘルパー _rows_without_void の定義",
+          "location": "src/reports/daily_sales_job.py:88"
+        }
+      ],
+      "sources": [
+        "rev-a"
+      ],
+      "recommendation": "skip",
+      "recommendation_reason": "ファイル内の private 関数に閉じており、動作や公開契約への影響が無いため出す優先度は低いです。",
+      "draft": {
+        "placement": "inline",
+        "path": "src/reports/daily_sales_job.py",
+        "line": 88,
+        "body": "`_rows_without_void` in `src/reports/daily_sales_job.py:88` uses `void`, whereas the rest of the codebase calls this state `canceled`. Consider renaming it to `_rows_without_canceled` for consistency.",
+        "translation": "`src/reports/daily_sales_job.py:88` の `_rows_without_void` は `void` を使っていますが、他箇所では一貫して `canceled` と呼んでいます。用語を揃えるため `_rows_without_canceled` への改名を検討してください。"
+      }
+    }
+  ],
+  "excluded": [
+    {
+      "title": "キャンセル理由の文字数上限（200 文字）のバリデーション不足",
+      "reason": "PR #101 のスキーマ定義 `CancelOrderRequest`（`src/orders/schemas.py:14`）で既に `max_length=200` が指定されており誤検知だったため"
+    },
+    {
+      "title": "監査ログ出力フォーマットの変更提案",
+      "reason": "既存スレッド #discussion_r498 で現行フォーマット維持と決着済みのため"
+    }
+  ],
+  "unverified": [
+    "PostgreSQL 実機での同時キャンセル負荷テスト（ローカル環境で DB コンテナを起動していないため未実行）",
+    "外部決済ゲートウェイへの返金 Webhook 連携（別リポジトリのワーカーが担当しており今回の差分外）"
+  ]
+}
