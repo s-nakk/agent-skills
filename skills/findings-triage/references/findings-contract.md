@@ -72,7 +72,7 @@ Windows で `python` が無い環境では `py` を使います。
   - `findings[].target` は `context.targets[].id` に含まれる値であること
   - `findings[].sources[]` の各値は `context.reviewers[].id` に含まれる値であること
 - 列挙値:
-  - `kind`: `bug` | `decision` | `test-gap` | `description` | `naming` | `question` | `other`
+  - `kind`: `bug` | `decision` | `test-gap` | `description` | `naming` | `question` | `other`。`description` はリポジトリの中の文書（README、docs、用語集など）の誤りを指します（PR の本文・タイトルや commit メッセージは指摘の対象外）
   - `severity`: `blocker` | `should-fix` | `minor` | `info`
   - `risk.likelihood`: `high` | `medium` | `low` | `unknown`
   - `recommendation`: `post` | `skip` | `reply` | `ask`

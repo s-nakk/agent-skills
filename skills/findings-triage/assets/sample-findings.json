@@ -198,33 +198,37 @@
       "target": "pr-102",
       "kind": "description",
       "severity": "minor",
-      "title": "PR 本文の移行手順に過去分の再集計コマンドが書かれていない",
-      "summary": "デプロイ当日に既にキャンセルされた注文がある場合、日次集計の再実行が必要かどうかが PR 本文から分かりません。",
+      "title": "リポジトリ内の集計仕様書 `docs/reports/daily-sales.md` が旧仕様のまま残っている",
+      "summary": "バッチ実装ではキャンセル済み注文を集計から除外しましたが、`docs/reports/daily-sales.md` の対象ステータス欄にはキャンセル済みも含める旧記載が残っています。",
       "risk": {
-        "impact": "運用担当者がリリース当日の再集計ジョブを実行し忘れ、切り替え当日のキャンセル分が日次売上に計上されたままになります。",
+        "impact": "運用担当者や新規参画者が `docs/reports/daily-sales.md` を参照した際、日次売上レポートの数値と仕様書の説明が合わず問い合わせや誤調査が発生します。",
         "likelihood": "medium",
-        "condition": "PR #101 のリリース後に当日分のキャンセルが発生してから PR #102 をデプロイしたときに起きます。"
+        "condition": "売上数値の照会時や後続改修で、コードではなくリポジトリ内の仕様文書を参照したときに起きます。"
       },
-      "detail": "`daily_sales_job.py --target-date` で再集計できますが、#101 と #102 のデプロイ順序と再実行の要否が PR 本文にありません。",
+      "detail": "`docs/reports/daily-sales.md:34` の集計対象に `CANCELED` が残っており、今回の `src/reports/daily_sales_job.py` の除外条件と食い違っています。",
       "evidence": [
         {
-          "label": "バッチの再実行オプション定義",
-          "location": "src/reports/daily_sales_job.py:112"
+          "label": "集計対象ステータスに CANCELED が残っている文書箇所",
+          "location": "docs/reports/daily-sales.md:34"
+        },
+        {
+          "label": "キャンセル済み注文を除外する新しいクエリ条件",
+          "location": "src/reports/daily_sales_job.py:61"
         }
       ],
       "sources": [
         "self"
       ],
       "recommendation": "skip",
-      "recommendation_reason": "運用手順書側でまとめて案内予定のため、PR コメントは見送っても構いません。",
+      "recommendation_reason": "文書改訂用の ISSUE-45 でまとめて更新する予定が確認できているため、この PR での指摘は見送っても構いません。",
       "prior_decision": {
         "decision": "skip",
-        "note": "リリース手順書側で扱う方針のため前回見送り"
+        "note": "ISSUE-45 で docs 更新予定と確認したため前回見送り"
       },
       "draft": {
         "placement": "pr",
-        "body": "The PR description does not state the deploy order with #101 or whether deploy-day sales must be recalculated. Please document in Release Notes whether `daily_sales_job.py --target-date` needs to run after deploying #102.",
-        "translation": "PR 本文に #101 とのデプロイ順序と当日の再集計の要否が書かれていません。#102 のデプロイ後に `daily_sales_job.py --target-date` の実行が必要かを Release Notes に記載してください。"
+        "body": "`docs/reports/daily-sales.md:34` still lists `CANCELED` orders as included in daily sales, which now contradicts `src/reports/daily_sales_job.py:61`. Please update `docs/reports/daily-sales.md` in this PR so the repository docs match the new behavior.",
+        "translation": "`docs/reports/daily-sales.md:34` ではキャンセル済み注文も日次売上に含める記載のままになっており、`src/reports/daily_sales_job.py:61` の新しい挙動と食い違っています。実装に合わせて `docs/reports/daily-sales.md` も更新してください。"
       }
     },
     {

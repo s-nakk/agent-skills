@@ -32,6 +32,7 @@ description: Present verified review findings on a standalone HTML page so the u
 [references/findings-contract.md](references/findings-contract.md) のスキーマに従って `findings.json` を作ります。置き場所はリポジトリの外の一時フォルダ（scratchpad や OS の一時ディレクトリ）にし、リポジトリの中には置きません。
 
 - ページに載せる指摘は、すべて一次資料で裏取りを済ませます。裏取りできなかった指摘は載せず、`unverified` の一覧に、何が確かめられなかったかを書きます。誤検知や決着済みで外した指摘は `excluded` に理由（`reason`）と一緒に入れます（`excluded` と `unverified` はページ末尾に参考として表示され、判断の対象にはなりません）。
+- 指摘は、リポジトリにあるファイル（コード、テスト、設定、リポジトリの中の文書）についてだけにします。PR の本文・タイトル、commit メッセージ、merge や deploy の手順・順序についての指摘は出さず、ページにも `excluded` にも載せません。
 - `summary` は 1〜2 文、`detail` は任意とし書くなら 3 行以内にします。
 - 各指摘に必須の `risk` を書きます。`impact` には「直さなかった場合」に誰に何が起きるかを利用者や運用の言葉で 1〜2 文で書き、`likelihood`（`high` / `medium` / `low` / `unknown`）は根拠が無ければ推測で埋めず `unknown` にします。起きる条件が特定できる時は `condition` に 1 文で添えます。
 - すべての指摘に必須の `draft`（文面案）を付けます。本文（`draft.body`）は 3 文以内を目安にし、「何が問題か」「どこか（ファイルと行、または commit）」「何をしてほしいか」だけを書きます。根拠の詳しい説明や再現の手順は、必要なら 1 文とリンクにします。前置き、背景の言い直し、謝辞は書きません。プロジェクトに署名などの決まりがあればそれは守ります。
