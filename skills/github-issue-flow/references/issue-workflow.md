@@ -54,10 +54,10 @@ Existing Issues stay read-only. Labels, Project status, comments, and state chan
 
 ## Implementation
 
-Follow the repository workflow (SDD → Red → Green).
+Follow the repository workflow (confirm requirements → test-case planning → Red → Green → contract/doc sync).
 
-1. Write or update the spec before implementation unless the change is UI-only
-2. Add a failing regression test and run it (Red)
+1. Confirm requirements and, for behavior-changing new features or major changes, plan test cases (`test-case-matrix`) before implementation (sync long-lived specs / API schemas in the same PR when contracts change)
+2. Add a failing test / regression test and run it (Red)
 3. Implement the smallest fix (Green)
 4. Run focused tests, relevant surrounding tests, full relevant project tests, build, lint / type-check, and `git diff --check`
 5. Create a scoped commit of the verified change on the feature branch (required before stamping `finish-gate.py` or running commit-snapshot review)
