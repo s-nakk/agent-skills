@@ -45,7 +45,9 @@ python <skill>/scripts/findings_tool.py build --findings <temp>/findings.json --
 ```
 
 - 入力にスキーマ違反がある時は違反箇所がすべて標準エラー出力に列挙されて exit 1 で止まるため、すべて直してから再実行します。`draft.body` が 400 文字を超える指摘がある時は、拒否はされず（exit 0 のまま）標準エラー出力に `id` ごとに警告が出るため、長すぎる文面は削れないか見直します。
-- ホストのプレビュー機能はページの script が動く時だけ使います。Claude Code デスクトップのブラウザ pane はプロジェクトの外の `file://` のページを静的なスナップショットとして出し、script が動かず判断の UI が出ないため使いません。動かない時は、`build` が出力した `absolute`（ファイルの絶対パス）を伝えてユーザー自身のブラウザで開いてもらうか、その一時フォルダを `127.0.0.1` で一時的に配信します（例: `python -m http.server <port> --bind 127.0.0.1`。配信したプロセスは往復の後に必ず止めます）。
+- ホストのプレビュー機能はページの script が動く時だけ使います。
+  - **Antigravity:** `scratch/` の下のファイルリンクを出すだけではエディタで HTML ソースが開くため、必ず会話の `<Artifact Directory Path>` 直下（例: `<Artifact Directory Path>/findings-triage-<target>.html`）に Artifact（`ArtifactMetadata`: `UserFacing: true`, `RequestFeedback: false`）として登録してサイドパネルに表示します。具体的には、`write_file`（`ArtifactMetadata` 付き）で出力先ファイルを先に作った上で `findings_tool.py build --out <そのパス>` で上書きし、続けて `#ft-data`（`snapshot_id` の検証対象）に触れない先頭行（`<!doctype html>` → `<!DOCTYPE html>`）を `edit_file`（`ArtifactMetadata` 付き）で更新してサイドパネルへ反映させます。
+  - **Claude Code デスクトップほか:** ブラウザ pane はプロジェクトの外の `file://` のページを静的なスナップショットとして出し、script が動かず判断の UI が出ないため使いません。動かない時は、`build` が出力した `absolute`（ファイルの絶対パス）を伝えてユーザー自身のブラウザで開いてもらうか、その一時フォルダを `127.0.0.1` で一時的に配信します（例: `python -m http.server <port> --bind 127.0.0.1`。配信したプロセスは往復の後に必ず止めます）。
 - ページを作った後に指摘や文面案を 1 文字でも変えたら、必ず `build` をやり直して新しいページを渡します（`snapshot_id` が変わるため、古いページの payload は `verify` で拒否されます）。
 
 ### 3. ユーザーが貼ったメッセージを一時ファイルに保存して `verify` する
