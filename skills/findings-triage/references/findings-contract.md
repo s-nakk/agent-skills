@@ -82,6 +82,7 @@ Windows で `python` が無い環境では `py` を使います。
   - `decision`（`post` | `skip`、任意）と `note`（空でない文字列、任意）のうち少なくとも一方を持つオブジェクト。`decision` を省略して `note` だけを書いた指摘は、前回の経緯を表示しつつトグルの初期値がオフ（`skip`）から始まります（文面案を新規追加または書き換えて作り直す時に使います）。
 - `draft` の条件（全指摘で必須）:
   - `draft.body` は空でない文字列
+  - `draft.body` および `draft.translation` の末尾に AI の署名（`— Claude`、`--Claude`、`- Claude`、`🤖 ...` など）を付けないこと（ユーザー名義のレビューとして投稿されるため、`build` は AI の署名が付いた入力を exit 1 で拒否します）
   - `draft.placement` が `inline` の時は、`path`（空でない文字列）と `line`（1 以上の整数）が必須
   - `draft.placement` が `reply` の時は、`reply_to`（空でない文字列）が必須
   - **文面長の警告閾値（400 文字）:** `draft.body` が `400` 文字を超える指摘がある場合、`build` は拒否せず（exit 0 のまま）、該当する指摘の `id` ごとに標準エラー出力へ警告（`warning:`）を列挙します。

@@ -335,6 +335,54 @@ class BuildTests(ToolTestBase):
         self.assertEqual(c_bad, 1)
         self.assertIn("prior_decision", err_bad)
 
+    def test_build_rejects_ai_signoff_in_draft_body_and_translation(self) -> None:
+        rejected_bodies = [
+            "Remove the unused helper.\n\n— Claude",
+            "Remove the unused helper. — Claude",
+            "Remove the unused helper. – Claude Code",
+            "Remove the unused helper.\n--Claude",
+            "Remove the unused helper.\n-- claude",
+            "Remove the unused helper.\n- Claude",
+            "Remove the unused helper. --Claude",
+            "不要なヘルパーを消してください。--claude",
+            "Remove the unused helper.\n\n🤖 Generated with Claude Code",
+        ]
+        for idx, body in enumerate(rejected_bodies):
+            with self.subTest(kind="body", idx=idx, body=body):
+                data = load_sample()
+                data["findings"][0]["draft"]["body"] = body
+                in_path = self.write_json(f"signoff_body_{idx}.json", data)
+                out_html = self.tmpdir / f"signoff_body_{idx}.html"
+                code, _, stderr = self.run_tool(["build", "--findings", str(in_path), "--out", str(out_html)])
+                self.assertEqual(code, 1, f"expected rejection for: {body!r}")
+                self.assertFalse(out_html.exists())
+                self.assertIn("findings[0].draft.body", stderr)
+
+        data_tr = load_sample()
+        data_tr["findings"][0]["draft"]["translation"] = "不要な分岐を削除してください。\n\n— Claude"
+        p_tr = self.write_json("signoff_tr.json", data_tr)
+        out_tr = self.tmpdir / "signoff_tr.html"
+        c_tr, _, err_tr = self.run_tool(["build", "--findings", str(p_tr), "--out", str(out_tr)])
+        self.assertEqual(c_tr, 1)
+        self.assertFalse(out_tr.exists())
+        self.assertIn("findings[0].draft.translation", err_tr)
+
+        allowed_bodies = [
+            "Update CLAUDE.md section 2 to match the new rule.",
+            "Remove the `--claude` CLI option from the parser.",
+            "Remove `--claude`",
+            "Do not pass --claude",
+            "- Claude configuration belongs in settings.json.",
+        ]
+        for idx, body in enumerate(allowed_bodies):
+            with self.subTest(kind="allowed", idx=idx, body=body):
+                data = load_sample()
+                data["findings"][0]["draft"]["body"] = body
+                in_path = self.write_json(f"allowed_body_{idx}.json", data)
+                out_html = self.tmpdir / f"allowed_body_{idx}.html"
+                code, _, stderr = self.run_tool(["build", "--findings", str(in_path), "--out", str(out_html)])
+                self.assertEqual(code, 0, f"unexpected rejection for {body!r}: {stderr}")
+
 
 class SnapshotIdTests(ToolTestBase):
     def test_same_content_with_reordered_keys_produces_identical_snapshot_id(self) -> None:

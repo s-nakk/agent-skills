@@ -33,6 +33,17 @@ PRIOR_DECISIONS = ("post", "skip")
 DECISIONS = ("post", "skip")
 PLACEMENTS = ("inline", "pr", "reply")
 DRAFT_BODY_WARN_CHARS = 400
+_AI_NAMES = r"(?:[Cc]laude(?:\s+[Cc]ode)?|[Cc]odex|[Gg]emini|[Aa]ntigravity)"
+AI_SIGNOFF_RE = re.compile(
+    r"(?:"
+    r"(?:^|[\r\n]|\s)[—–―]\s*" + _AI_NAMES
+    + r"|(?:^|[\r\n])\s*--?\s*" + _AI_NAMES
+    + r"|[.!?。！？]\s*--?\s*" + _AI_NAMES
+    + r"|\s--\s+" + _AI_NAMES
+    + r"|\s--(?:Claude(?:\s+Code)?|Codex|Gemini|Antigravity)"
+    + r"|(?:^|[\r\n])\s*🤖[^\r\n]*"
+    + r")\s*$"
+)
 
 PAGE_LANG_PLACEHOLDER = "__FINDINGS_LANG__"
 PAGE_TITLE_PLACEHOLDER = "__FINDINGS_TITLE__"
@@ -285,8 +296,13 @@ def validate_findings(data: object) -> list[str]:
                 placement = dr.get("placement")
                 if placement not in PLACEMENTS:
                     errors.append(f"{dr_where}.placement must be one of {PLACEMENTS}, got {placement!r}")
-                if not is_non_empty_str(dr.get("body")):
+                body = dr.get("body")
+                if not is_non_empty_str(body):
                     errors.append(f"{dr_where}.body is required and must be a non-empty string")
+                elif isinstance(body, str) and AI_SIGNOFF_RE.search(body):
+                    errors.append(
+                        f"{dr_where}.body must not end with an AI sign-off (drafts are posted under the user's name)"
+                    )
                 if placement == "inline":
                     if not is_non_empty_str(dr.get("path")):
                         errors.append(f"{dr_where}.path is required when placement is 'inline'")
@@ -299,6 +315,9 @@ def validate_findings(data: object) -> list[str]:
                     if not is_non_empty_str(dr.get("reply_to")):
                         errors.append(f"{dr_where}.reply_to is required when placement is 'reply'")
                 validate_optional_str(dr, "translation", dr_where, errors)
+                translation = dr.get("translation")
+                if isinstance(translation, str) and AI_SIGNOFF_RE.search(translation):
+                    errors.append(f"{dr_where}.translation must not end with an AI sign-off")
 
     if "excluded" in data and data["excluded"] is not None:
         excluded = data["excluded"]
