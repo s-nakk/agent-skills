@@ -37,6 +37,7 @@ push、PR の作成、ready 化、人間のレビューへの返信の投稿、�
 | 段 | 見るもの | 使う skill | いつ | 回数 |
 |---|---|---|---|---|
 | 影響 | 差分の外で壊れるもの | `blast-radius` | 共有の部品、API・DB の列・ファイルや通信の形式、設定、依存の版を変えた時（検証の後・段 A の前） | 1 回 |
+| スキーマ図解 | DB スキーマ変更の ER 図差分 | `db-schema-diff` | マイグレーション、`DbContext`、`IEntityTypeConfiguration`、永続化エンティティ、スキーマ定義に触れた時（検証の後、報告でページまたは「変更なし」を添える） | 1 回 |
 | A | 正しさ | `independent-final-review` | 検証が通った後、PR の前 | 初回は全体。以後は同じ reviewer に差分だけ。3 回まで |
 | B | 構造と保守性 | `thermo-nuclear-code-quality-review` | 下の条件を満たす時だけ | 1 回 |
 | C | チームの lens | project のレビュー lens（規約の「プロジェクト固有」の節にあるもの） | draft PR ができた時 | PR につき 1 回 |
