@@ -16,6 +16,7 @@ Claude Code、Codex、Antigravity で使う、開発フロー用の自作 Skill 
 | [`compact-prep`](skills/compact-prep/SKILL.md) | コンテキスト圧縮の前や、別セッション・別エージェントへの引き継ぎ時に、採用・却下した判断と次の一手を状態ファイルへ退避・復元する | Claude Code の圧縮後自動注入は `assets/compact-state-hook.py`（`references/setup.md`） |
 | [`explained-diff-review`](skills/explained-diff-review/SKILL.md) | 実装完了後に、変更を画面 → API → アプリケーション → 永続化の順に並べた説明付きレビュー画面を単独 HTML として生成する（左に入口とグループ一覧、右に説明と差分の 2 ペイン。送信はメッセージのコピー & 貼り付け）。2 列差分、ファイル単位の承認とコメント、差分の行に差し込む行コメント、スナップショット ID による承認の同一性検証を含む。差分にはファイルごとの見出し（概要と「エディタで開く」リンク、`--editor` で URL スキームを選択）と、hunk の該当行の直下に差し込む解説（`hunk_notes`、行アンカー対応）を置ける。対になる削除行と追加行では実際に変わったトークンだけを行内で強調する。承認の単位はファイルで、各ファイルのチェックとグループ単位の一括チェックがあり、payload は `approved_files` を運ぶ。CRUD が絡む変更では「データの流れ」タブに、操作ごとにテーブル → エンティティ → 取得モデル / コマンド → API → 生成クライアント型 → 画面の型 → 画面の各段をフィールド一覧で並べ、段の間をフィールド単位の線（そのまま / 改名 / 型変換 / 計算）で結び、生まれる・止まるフィールドに印を付ける（`data_flows`）。ドキュメント、テスト、生成物（EF の designer など）のファイルは既定で画面から外し、スナップショット ID には含める（`--include-docs-and-tests`、`--include-generated`、`--leave-out` で調整）。グループ内のファイルは呼び出しの順（`reading_order`）に並べられ、グループ一覧にはその流れの起点（`trigger`）を出す。変更が追加・変更した API は、グループの説明の下に Request と Response の項目の表、型の定義、Response の JSON サンプルを出す（`apis`）。変更が複数の入口（定時ジョブ、キュー、API）を通る時は、入口ごとのタブでグループを切り替える（`entries`）。`--target artifact` で、非公開の claude.ai Artifact として公開できる形にもできる。画面の言語は生成時に `locale` で日本語 / 英語を選ぶ | Python 3、`git`。生成した HTML をブラウザで開く（localhost 配信可） |
 | [`findings-triage`](skills/findings-triage/SKILL.md) | 裏取り済みのレビュー指摘（全件に文面案つき）を単独 HTML のページ（5 列の一覧と、サイドパネルまたはアコーディオンの詳細）にし、指摘ごとの「出す / 出さない」のトグル・文面案の編集・自由記述のコメントを 1 往復で受け取って検証済みの判断 JSON を呼び出し側へ返す | Python 3（`scripts/findings_tool.py`）。生成した HTML をブラウザで開く |
+| [`db-schema-diff`](skills/db-schema-diff/SKILL.md) | マイグレーション・`DbContext`・永続化エンティティ・`schema.prisma`・SQL DDL などの変更から、対象リポジトリに追跡・未追跡ファイルを一切作らずに GitHub Next Projections（`database/v0` 抽出器・`database` 描画器）で色分けされた ER 図差分の単独 HTML と変更サマリー JSON を生成する。`review`（自分の変更・他人の PR）から自動で呼ばれる | Python 3（`scripts/schema_diff_tool.py`）、`projections` CLI、`git`（`--pr` 指定時は `gh`） |
 
 Issue なし・ローカル完了も選べるため、以下のフローは全プロジェクトへの必須条件ではない。
 
@@ -75,6 +76,7 @@ GitHub の「Code → Download ZIP」で取得・展開し、必要な `skills/<
 - `independent-final-review`（Codex）: `skills/independent-final-review/assets/independent-review.config.toml` を `$CODEX_HOME/independent-review.config.toml`（既定 `~/.codex/`）へコピーする。read-only sandbox と GitHub への network だけを許可する profile
 - `compact-prep`（Claude Code の自動注入を使う場合）: `skills/compact-prep/references/setup.md` に従って hook を登録する。Antigravity や Codex、ツール間の手動引き継ぎでは hook 登録なしで状態ファイルの保存・読み込みとして使える
 - `explained-diff-review`: Python 3 と `git` が PATH にあること。`scripts/review_tool.py` がスナップショット取得、レビューデータの検証、画面生成、返信 payload の検証を行う。画面は `assets/review-page.html` の固定テンプレートから単独 HTML として生成し、作業ファイル（`snapshot.json`、`review.json`、生成した HTML）は repository の外に置く。ブラウザで直接開くか、localhost で配信して表示する。Claude Code で `Artifact` ツールがあり、ユーザーが求めた時は、`--target artifact` で作って非公開の Artifact として公開できる（差分とパスが claude.ai へ送られるので、初回は承諾を取る）
+- `db-schema-diff`: Python 3、`git`、GitHub Next Projections CLI（`projections`）が PATH（または `~/bin`）にあること。作業ファイルと生成 HTML はすべて対象リポジトリの外に置かれる。大規模リポジトリで自動探索を省く場合は `~/.claude/review/<リポジトリ名>/config.json` の `schema_diff` に抽出対象を書く
 
 ## プロジェクト固有の規約との関係
 
